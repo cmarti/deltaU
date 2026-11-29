@@ -26,26 +26,18 @@ if __name__ == "__main__":
         print("Fitting Local Epistasis Regression model...")
         print("  Learning interaction strenghts...")
         model = LocalEpistasisRegression(
-            seq_length=8, alphabet_type="dna", P=2
+            seq_length=8, alphabet_type="dna", P=2, cg_rtol=1e-3,
         )
         model.fit(X, y, y_var=y_var)
 
         print("  Saving correlations under the inferred prior...")
         corrs_df = model.get_empirical_pred_correlations_df()
-        corrs_df["seq"] = corrs_df.index
         corrs_df.to_csv(
-            f"results/simulations.{model_name}.corrs.csv", index=False
+            f"results/simulations.{model_name}.corrs.ler.csv", index=False
         )
 
         print("  Saving inferred lambda_U values...")
-        lambda_U = pd.DataFrame(
-            {
-                "U": corrs_df["seq"].values,
-                "k": corrs_df["d"].values,
-                "d_jittered": corrs_df["d_jittered"].values,
-                "lambda_U": model.lambdas,
-            }
-        )
+        lambda_U = model.get_variance_components()
         lambda_U.to_csv(
             f"results/simulations.{model_name}.inferred_lambda_U.ler.csv",
             index=False,
@@ -78,7 +70,7 @@ if __name__ == "__main__":
         pred = model.predict(X_test, calc_variance=True)
         test = test.join(pred, rsuffix='pred')
         test.to_csv(f'results/simulations.{model_name}.pred.ler.csv')
-
+        
         #################################################################
 
         print(
@@ -89,9 +81,16 @@ if __name__ == "__main__":
         model.fit(X, y, y_var=y_var)
 
         print("  Saving inferred lambda_U values...")
-        model.vc_df.to_csv(
+        lambda_U = model.get_variance_components()
+        lambda_U.to_csv(
             f"results/simulations.{model_name}.inferred_lambda_U.ssVC.csv",
             index=False,
+        )
+        
+        print("  Saving correlations under the inferred prior...")
+        corrs_df = model.get_empirical_pred_correlations_df()
+        corrs_df.to_csv(
+            f"results/simulations.{model_name}.corrs.ssVC.csv", index=False
         )
 
     print("Done.")

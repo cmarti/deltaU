@@ -1,6 +1,5 @@
 import numpy as np
 import pandas as pd
-from gpmap.aligner import SitesVCKernelAligner
 from gpmap.inference import LocalEpistasisRegression, SitesVCregression
 
 if __name__ == "__main__":
@@ -62,85 +61,58 @@ if __name__ == "__main__":
     a_matrix.to_csv(f"results/simulations.{model_label}.prior_a.csv")
 
     print("  Saving LER prior correlations")
-    prior_cov = model.aligner.predict(model.get_params())
-    prior_cor = prior_cov / prior_cov[0]
-    # params = model.aligner.fit(prior_cor, np.ones_like(prior_cor))
-    # print(params)
-    Us = model.all_Us.astype(int).astype(str)
-    sites = np.array(["".join(x) for x in Us])
-    d = [x.count("1") for x in sites]
-    prior_cor_df = pd.DataFrame(
-        {
-            "d": d,
-            "cov": prior_cov,
-            "cor": prior_cor,
-            "d_jittered": np.random.normal(d, scale=0.05),
-            "seq": sites,
-        },
-    )
+    prior_cor_df = model.get_prior_correlations_df()
     prior_cor_df.to_csv(
         f"results/simulations.{model_label}.prior_correlations.csv", index=False
     )
+    print(prior_cor_df)
 
-    lambda_U = pd.DataFrame({"U": sites, "k": d, "lambda_U": model.lambdas})
-    lambda_U.to_csv(f"results/simulations.{model_label}.lambda_U.csv", index=False)
+    print("  Saving LER lambda_U values")
+    lambda_U = model.get_variance_components()
+    lambda_U.to_csv(f"results/simulations.{model_label}.prior_lambda_U.csv", index=False)
 
     print("  Sampling f from the LER prior")
-    K_sqrt = model.K
-    K_sqrt.set_lambdas(np.sqrt(model.K.lambdas))
-    f = K_sqrt @ np.random.normal(size=K_sqrt.shape[0])
-    f_std = np.std(f)
-
-    y_sd = np.full_like(f, 0.2)
-    y_var = np.square(y_sd)
-    y = np.random.normal(f, scale=y_sd)
+    k0 = model.aligner.predict(model.get_params())[0]
+    y_var = 0.2 ** 2
+    y_var_f_std_ratio = y_var / k0
+    f, X, y, y_var = model.simulate(y_var=y_var)
+    print(f"    Sampled fitness values with SD {np.std(f):.3f}")
     data = pd.DataFrame(
         {"f": f, "y": y, "y_var": y_var}, index=model.genotypes
     )
     data.to_csv(f"data/processed/simulations.{model_label}.csv")
 
     #################################################################
-
+    np.random.seed(0)
+    
     print("Initializing ssVC model")
     model_label = "ssVC"
     model = SitesVCregression(seq_length=8, alphabet_type="dna")
 
-    print("  Re-scaling variance components for ssVC prior")
-    lambda_k = np.append(np.array([1, 1]), np.geomspace(1, 10, 7))
-    k_factor = np.array([lambda_k[k] for k in lambda_U["k"]])
-    lambda_U["lambda_U"] = lambda_U["lambda_U"] * k_factor
-    lambda_U.to_csv(f"results/simulations.{model_label}.lambda_U.csv", index=False)
+    print("  Setting lambda_U values for the ssVC prior")
+    lambda_k = np.geomspace(1e2, 5e-2, 9)
+    k = model.Us.sum(1)
+    lambda_U = np.exp(np.random.normal(np.log(lambda_k)[k], scale=1.5))
+    model.set_lambdas(lambda_U)
 
     print("  Sampling f from the ssVC prior")
-    model.set_lambdas(lambda_U["lambda_U"].values)
-    K_sqrt = model.K
-    K_sqrt.set_lambdas(np.sqrt(model.K.lambdas))
-    f = K_sqrt @ np.random.normal(size=K_sqrt.shape[0])
-    f *= f_std / np.std(f)  # Re-scaling to match the variance of the LER prior
-
-    y_sd = np.full_like(f, 0.2)
-    y_var = np.square(y_sd)
-    y = np.random.normal(f, scale=y_sd)
+    k0 = model.aligner.predict(model.lambdas)[0]
+    y_var = y_var_f_std_ratio * k0
+    f, X, y, y_var = model.simulate(y_var=y_var)
+    print(f"    Sampled fitness values with SD {np.std(f):.3f}")
     data = pd.DataFrame(
         {"f": f, "y": y, "y_var": y_var}, index=model.genotypes
     )
     data.to_csv(f"data/processed/simulations.{model_label}.csv")
 
     print("  Saving ssVC prior correlations")
-    aligner = SitesVCKernelAligner(n_alleles=4, seq_length=8)
-    prior_cov = aligner.predict(model.lambdas)
-    prior_cor = prior_cov / prior_cov[0]
-    prior_cor_df = pd.DataFrame(
-        {
-            "d": d,
-            "cov": prior_cov,
-            "cor": prior_cor,
-            "d_jittered": np.random.normal(d, scale=0.05),
-            "seq": sites,
-        },
-    )
+    prior_cor_df = model.get_prior_correlations_df()
     prior_cor_df.to_csv(
         f"results/simulations.{model_label}.prior_correlations.csv", index=False
     )
+
+    print("  Saving ssVC prior lambda_U values")
+    lambda_U = model.get_variance_components()
+    lambda_U.to_csv(f"results/simulations.{model_label}.prior_lambda_U.csv", index=False)
 
     print("Done.")
