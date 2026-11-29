@@ -12,6 +12,20 @@ from scipy.stats import pearsonr
 # Plotting constants #
 ######################
 DATASETS = ["smn1", "dmsc", "gb1", "fyn-sh3", "intron.30C"]
+DATASETS_LABELS = {
+    "smn1": "SMN1 5' splice site",
+    "dmsc": "Shine-Dalgarno sequence",
+    "gb1": "GB1 protein",
+    "fyn-sh3": "FYN-SH3 protein",
+    "intron.30C": "Self-splicing intron",
+}
+DATASETS_ALPHABETS = {
+    "smn1": "rna",
+    "dmsc": "rna",
+    "gb1": "protein",
+    "fyn-sh3": "protein",
+    "intron.30C": "rna",
+}
 FIG_WIDTH = 7.5
 STYLE_PATH = "style.sty"
 LINEPLOT_LW = 0.75
