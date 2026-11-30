@@ -48,19 +48,6 @@ if __name__ == "__main__":
     print("  Loading R2 values across...")
     r2 = pd.read_csv(f"results/{dataset_name}.r2_curves.csv")
 
-    print(f"  Loading {model_label} predictions in test set...")
-    pred = pd.read_csv(
-        f"results/{dataset_name}.{model_label}.pred.csv", index_col=0
-    )
-    data = pd.read_csv(f"data/processed/{dataset_name}.test.csv", index_col=0)
-    pred = pred.join(data)
-    pred["y_std"] = np.sqrt(pred["y_var"])
-    coverage = np.mean(
-        (pred["y"] > pred["ci_95_lower"]) & (pred["y"] < pred["ci_95_upper"])
-    )
-    print(f"    Total test sequences: {pred.shape[0]}")
-    print(f"    Coverage of 95% CI: {coverage * 100:.2f}")
-
     print("  Loading RMS epistatic coeffcients")
     rmsec = pd.read_csv(
         f"results/{dataset_name}.{model_label}.rmsec.csv", index_col=0
