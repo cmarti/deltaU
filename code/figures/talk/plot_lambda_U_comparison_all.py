@@ -12,21 +12,21 @@ from scipy.stats import pearsonr
 
 
 def compare_lambda_U(x, y, axes, log_r2=True):
-    v = np.append(x["lambdas"], y["lambdas"])
+    v = np.append(x["lambdas_norm"], y["lambdas_norm"])
     lims = v.min() * 0.2, v.max() * 5
     for k in x["k"].unique():
         axes.scatter(
-            x.loc[x["k"] == k, "lambdas"],
-            y.loc[y["k"] == k, "lambdas"],
+            x.loc[x["k"] == k, "lambdas_norm"],
+            y.loc[y["k"] == k, "lambdas_norm"],
             s=5,
             alpha=0.5,
             lw=0,
             label=f"$k={k}$",
         )
     if log_r2:
-        r2 = pearsonr(np.log10(x["lambdas"]), np.log10(y["lambdas"]))[0] ** 2
+        r2 = pearsonr(np.log10(x["lambdas_norm"]), np.log10(y["lambdas_norm"]))[0] ** 2
     else:
-        r2 = pearsonr(x["lambdas"], y["lambdas"])[0] ** 2
+        r2 = pearsonr(x["lambdas_norm"], y["lambdas_norm"])[0] ** 2
     axes.text(
         0.05,
         0.95,
@@ -67,7 +67,7 @@ def compare_corr_D(x, y, axes):
     )
     axes.axvline(0, color="grey", linestyle="--", lw=0.5, alpha=0.5)
     axes.axhline(0, color="grey", linestyle="--", lw=0.5, alpha=0.5)
-    axes.set(xlim=(-0.2, 1), ylim=(-0.2, 1))
+    axes.set(xlim=(-0.3, 1), ylim=(-0.3, 1))
 
 
 if __name__ == "__main__":
@@ -120,12 +120,12 @@ if __name__ == "__main__":
         axes.set(
             yscale="log",
             xscale="log",
-            xlabel=r"LER prior $\lambda_U$",
+            xlabel=r"LER prior $\frac{\lambda_U}{k(\emptyset)\alpha^{\ell}}$",
             ylabel="",
         )
         
     subplots[0, 0].set(ylabel=r"ssVC prior correlation $C_D$")
-    subplots[0, 1].set(ylabel=r"ssVC prior $\lambda_U$")
+    subplots[0, 1].set(ylabel=r"ssVC prior $\frac{\lambda_U}{k(\emptyset)\alpha^{\ell}}$")
     subplots[0, 0].legend(
             ncol=2,
             columnspacing=0.6,

@@ -93,7 +93,8 @@ class TruncatedModel:
             D_var_inv = DiagonalOperator(1 /y_var)
             A = Xt @ D_var_inv @ X# + self.Lambda
             b = Xt @ D_var_inv @ y
-        self.result = minres(A, b)
+        x0 = np.zeros(self.n_params)
+        self.result = minres(A, b, x0=x0)
         self.beta = self.result[0]
     
     def predict(self):

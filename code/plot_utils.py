@@ -54,6 +54,8 @@ MODELS_PALETTE = {
     "VC": BLUES(0.45),
     "ssVC": BLUES(0.85),
     "ssVC-True": BLUES(0.85),
+    "SitesVC": BLUES(0.85),
+    "SitesVC-True": BLUES(0.85),
     "CN": GREYS(0.5),
     "Threeway": GREYS(0.6),
     "Pairwise": GREYS(0.4),
@@ -66,8 +68,9 @@ MODELS_STYLES = {
     "LER": "-",
     "LER-True": "--",
     "SitesVC": "-",
-    "ssVC-True": "--",
+    "SitesVC-True": "--",
     "ssVC": "-",
+    "ssVC-True": "--",
     "Pairwise": "--",
     "Additive": "--",
     "Threeway": "--",
@@ -356,3 +359,13 @@ def plot_local_landscape(contrasts, seqs, axes, pos1="$_{2}$", pos2="$_{21}$"):
             fontsize=5,
             ha="center",
         )
+
+
+
+def get_rmsec(ec):
+    ec['i'] = [int(d.split(",")[0]) for d in ec["U"]]
+    ec['j'] = [int(d.split(",")[1]) for d in ec["U"]]
+    rmsec = pd.pivot_table(ec, index="i", columns="j", values="rmsec")
+    sites = np.unique(ec[["i", "j"]].values)
+    rmsec = rmsec.reindex(sites).fillna(0).T.reindex(sites).fillna(0)
+    return rmsec + rmsec.T

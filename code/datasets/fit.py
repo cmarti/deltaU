@@ -31,6 +31,7 @@ if __name__ == "__main__":
         print("  Saving correlations under the inferred prior...")
         corrs_df = model.get_empirical_pred_correlations_df()
         corrs_df.to_csv(f"results/{dataset_name}.{model_label}.corrs.csv", index=False)
+        corr1 = corrs_df["emp_cor"].values
     
         print("  Saving lambda_U")
         fpath = f"results/{dataset_name}.{model_label}.lambda_U.npy"
@@ -39,19 +40,20 @@ if __name__ == "__main__":
         fpath = f"results/{dataset_name}.{model_label}.lambda_U.csv"
         lambda_U_df = model.get_variance_components()
         lambda_U_df.to_csv(fpath)
-        continue
-
+        
         ##########################################################
         
         print(f"Fitting Local Epistasis Regression model to {dataset_name} data...")
         print("  Learning interaction strenghts...")
         model_label = "ler"
         model = LocalEpistasisRegression(genotypes=X, P=2)
-        model.fit(X, y)
+        model.fit(X, y, y_var=y_var)
 
         print("    Saving correlations under the inferred prior...")
         corrs_df = model.get_empirical_pred_correlations_df()
         corrs_df.to_csv(f"results/{dataset_name}.{model_label}.corrs.csv", index=False)
+        corr2 = corrs_df["emp_cor"].values
+        assert np.allclose(corr1, corr2)
         
         print("    Saving interaction strenghts a_ij")
         fpath = f"results/{dataset_name}.{model_label}.a.npy"
@@ -86,3 +88,7 @@ if __name__ == "__main__":
         a_values.to_csv(
             f"results/{dataset_name}.{model_label}.inferred_interaction_strength.csv"
         )
+        
+        print("  Saving expected statistics of local epistatic coefficients...")
+        ec = model.get_Pway_epistatic_coeffs_prior_statistics(P=2)
+        ec.to_csv(f"results/{dataset_name}.{model_label}.prior_ec.csv", index=False)

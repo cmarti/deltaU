@@ -64,11 +64,11 @@ if __name__ == "__main__":
 
                 label = f"{a_i_1}{positions_labels[U[0]]}{a_i_2}-{a_j_1}{positions_labels[U[1]]}{a_j_2}\n"
                 label += (
-                    r"$\overline{\epsilon_{UC}}$"
+                    r"$\overline{\epsilon_{UC}}(\hat f)$"
                     + f" = {np.mean(values):.2f}\n"
                 )
                 label += (
-                    r"$\operatorname{Var}[\epsilon_{UC}]$"
+                    r"$\operatorname{Var}[\epsilon_{UC}](\hat f)$"
                     + f" = {np.var(values):.2f}"
                 )
                 axes.text(
@@ -92,7 +92,7 @@ if __name__ == "__main__":
             axes.set(
                 xticks=[-5, 0, 5],
                 xticklabels=[-5, 0, 5],
-                xlabel="Epistatic coefficient\n $\\epsilon_{UC}$",
+                xlabel="Epistatic coefficient\n $\\epsilon_{UC}(\hat f)$",
             )
 
         for axes in subplots[1:, 0]:
@@ -117,7 +117,7 @@ if __name__ == "__main__":
         fig.subplots_adjust(
             left=0.06,
             right=0.975,
-            bottom=0.08,
+            bottom=0.09,
             top=0.95,
             wspace=0.1,
             hspace=0.1,

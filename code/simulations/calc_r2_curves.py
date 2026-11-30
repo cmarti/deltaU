@@ -11,8 +11,9 @@ from gpmap.inference import (
 )
 
 if __name__ == "__main__":
-    np.random.seed(0)
+    # for base_model in ["ssVC"]:
     for base_model in ["ler", "ssVC"]:
+        np.random.seed(0)
         print(f"Loading data fronm {base_model} model simulations...")
         data = pd.read_csv(
             f"data/processed/simulations.{base_model}.csv", index_col=0
@@ -21,30 +22,26 @@ if __name__ == "__main__":
 
         print("Loading true lambda_U values used for simulations...")
         lambda_U_true = pd.read_csv(
-            f"results/simulations.{base_model}.lambda_U.csv"
+            f"results/simulations.{base_model}.prior_lambda_U.csv",
+            dtype={'U': str}
         )
-        true_model_label = "ssVC-True" if base_model == "ssVC" else "LER-True   "
+        print(lambda_U_true)
+        true_model_label = "ssVC-True" if base_model == "ssVC" else "LER-True"
 
         print("Defining models to evaluate")
+        kwargs = {"seq_length": 8, "alphabet_type": "rna", "cg_rtol": 1e-3}
         models = {
             "Additive": TruncatedModel(genotypes=X, max_k=1),
             "Pairwise": TruncatedModel(genotypes=X, max_k=2),
             "Threeway": TruncatedModel(genotypes=X, max_k=3),
-            "MEI": MinimumEpistasisInterpolator(
-                seq_length=8, alphabet_type="rna", P=2
-            ),
-            "VC": VCregression(seq_length=8, alphabet_type="rna"),
-            "CN": ConnectednessModelRegression(
-                seq_length=8, alphabet_type="rna"
-            ),
-            "LER": LocalEpistasisRegression(
-                seq_length=8, alphabet_type="rna", P=2
-            ),
-            "ssVC": SitesVCregression(seq_length=8, alphabet_type="rna"),
+            "MEI": MinimumEpistasisInterpolator(**kwargs),
+            "VC": VCregression(**kwargs),
+            "CN": ConnectednessModelRegression(**kwargs),
+            "LER": LocalEpistasisRegression(**kwargs, P=2),
+            "ssVC": SitesVCregression(**kwargs),
             true_model_label: SitesVCregression(
-                seq_length=8,
-                alphabet_type="rna",
-                lambdas=lambda_U_true["lambda_U"].values,
+                lambdas=lambda_U_true["lambdas"].values,
+                **kwargs,
             ),
         }
 
@@ -54,11 +51,12 @@ if __name__ == "__main__":
             print(f"  Using {p * 100:.1f}% of data for training...")
             n_train = int(p * data.shape[0])
             for _ in range(3):
-                train_idx = np.random.choice(
-                    data.index, size=n_train, replace=False
-                )
+                u = np.random.uniform(size=data.shape[0])
+                q = np.percentile(u, p * 100)
+                train_idx = u <= q
+                test_idx = u > q
+                
                 train = data.loc[train_idx, :]
-                test_idx = ~np.isin(data.index, train_idx)
                 test = data.loc[test_idx, :]
 
                 X_train = train.index.values
@@ -68,15 +66,21 @@ if __name__ == "__main__":
                 X_test, f_test = test.index.values, test.f.values
 
                 for label, model in models.items():
-                    print(f"    Fitting {label} model...")
-                    model.fit(X=X_train, y=y_train, y_var=y_var_train)
-                    y_pred = model.predict()
+                    if label == true_model_label:
+                        print(f"    Loading data into {label} model...")
+                        model.set_data(X=X_train, y=f_train, y_var=y_var_train)
+                    else:
+                        print(f"    Fitting {label} model...")
+                        model.fit(X=X_train, y=y_train, y_var=y_var_train)
+                    
+                    print("      Predicting landsacape...")
+                    pred = model.predict()
 
-                    f_train_pred = y_pred.loc[X_train, "f"].values
-                    f_test_pred = y_pred.loc[X_test, "f"].values
+                    f_train_pred = pred.loc[X_train, "f"].values
+                    f_test_pred = pred.loc[X_test, "f"].values
 
                     record = evaluate_predictions(
-                        y_pred,
+                        pred,
                         X_train,
                         X_test,
                         y_train,
@@ -84,6 +88,7 @@ if __name__ == "__main__":
                         label=label,
                         p=p,
                     )
+                    print(record)
                     results.append(record)
 
         results = pd.DataFrame(results)

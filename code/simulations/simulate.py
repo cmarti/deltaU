@@ -2,6 +2,8 @@ import numpy as np
 import pandas as pd
 from gpmap.inference import LocalEpistasisRegression, SitesVCregression
 
+from code.plot_utils import get_rmsec
+
 if __name__ == "__main__":
     np.random.seed(0)
 
@@ -59,13 +61,18 @@ if __name__ == "__main__":
     )
     a_matrix = a_matrix + a_matrix.T
     a_matrix.to_csv(f"results/simulations.{model_label}.prior_a.csv")
+    
+    print("  Saving LER prior interaction strenghts matrix")
+    position_labels = np.arange(1, model.seq_length + 1)
+    ec = model.get_Pway_epistatic_coeffs_prior_statistics()
+    prior_rmsec = get_rmsec(ec)
+    prior_rmsec.to_csv(f"results/simulations.{model_label}.prior_rmsec.csv")
 
     print("  Saving LER prior correlations")
     prior_cor_df = model.get_prior_correlations_df()
     prior_cor_df.to_csv(
         f"results/simulations.{model_label}.prior_correlations.csv", index=False
     )
-    print(prior_cor_df)
 
     print("  Saving LER lambda_U values")
     lambda_U = model.get_variance_components()
@@ -114,5 +121,11 @@ if __name__ == "__main__":
     print("  Saving ssVC prior lambda_U values")
     lambda_U = model.get_variance_components()
     lambda_U.to_csv(f"results/simulations.{model_label}.prior_lambda_U.csv", index=False)
+    
+    print("  Saving LER prior interaction strenghts matrix")
+    position_labels = np.arange(1, model.seq_length + 1)
+    ec = model.get_Pway_epistatic_coeffs_prior_statistics()
+    prior_rmsec = get_rmsec(ec)
+    prior_rmsec.to_csv(f"results/simulations.{model_label}.prior_rmsec.csv")
 
     print("Done.")

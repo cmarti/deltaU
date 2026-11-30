@@ -3,9 +3,9 @@ from code.plot_utils import (
     POSITION_LABELS,
     add_panel_labels,
     apply_plot_style,
-    plot_pred_vs_obs_corr,
-    plot_test_pred_comparison,
+    get_rmsec,
     plot_cv_r2_curves,
+    plot_pred_vs_obs_corr,
 )
 
 import matplotlib.pyplot as plt
@@ -21,25 +21,24 @@ from gpmap.plot.mpl import (
 if __name__ == "__main__":
     dataset_name = "intron.30C"
     position_labels = POSITION_LABELS[dataset_name]
-    model_label = 'ssVC'
+    model_label = "ssVC"
     apply_plot_style()
 
     print(f"Plotting {model_label} model fit for {dataset_name} dataset")
 
     ##########################################################################
-    
+
     print("Loading data for plotting")
     print("  Loading correlation data and LER estimates...")
     nodes_df = pd.read_csv(
         f"results/{dataset_name}.ler.corrs.csv",
-        dtype={"seq": str},
-        index_col="seq",
+        dtype={"D": str},
+        index_col="D",
     )
 
     print("  Loading a matrix from LER model...")
-    a_matrix = pd.read_csv(
-        f"results/{dataset_name}.interaction_strength.csv", index_col=0
-    )
+    ec = pd.read_csv(f"results/{dataset_name}.ler.prior_ec.csv")
+    prior_rmsec = get_rmsec(ec)
 
     print(f"  Loading {model_label} predictions complete landscape...")
     landscape = pd.read_csv(
@@ -50,7 +49,9 @@ if __name__ == "__main__":
     r2 = pd.read_csv(f"results/{dataset_name}.r2_curves.csv")
 
     print(f"  Loading {model_label} predictions in test set...")
-    pred = pd.read_csv(f"results/{dataset_name}.{model_label}.pred.csv", index_col=0)
+    pred = pd.read_csv(
+        f"results/{dataset_name}.{model_label}.pred.csv", index_col=0
+    )
     data = pd.read_csv(f"data/processed/{dataset_name}.test.csv", index_col=0)
     pred = pred.join(data)
     pred["y_std"] = np.sqrt(pred["y_var"])
@@ -61,7 +62,9 @@ if __name__ == "__main__":
     print(f"    Coverage of 95% CI: {coverage * 100:.2f}")
 
     print("  Loading RMS epistatic coeffcients")
-    rmsec = pd.read_csv(f"results/{dataset_name}.{model_label}.rmsec.csv", index_col=0)
+    rmsec = pd.read_csv(
+        f"results/{dataset_name}.{model_label}.rmsec.csv", index_col=0
+    )
 
     print("  Loading variance explained by interactions of order k for site i")
     fpath = f"results/{dataset_name}.{model_label}.sites_variance_k.csv"
@@ -95,23 +98,22 @@ if __name__ == "__main__":
     print("  Plotting a matrix...")
     axes = subplots[0, 3]
     plot_interaction_matrix(
-        a_matrix,
+        prior_rmsec,
         axes,
-        vmax=None,
+        vmax=4.,
+        scale_factor=1,
         position_labels=POSITION_LABELS[dataset_name],
-        cbar_label="Interaction strength ($1/a_{ij}$)",
+        cbar_label=r"Inferred prior $\sqrt{\mathbb{E}_f[\overline{\epsilon_{ij}^2}(f)]}$",
     )
 
-    # print("  Plotting predictions in held-out sequences")
-    # axes = subplots[1, 0]
-    # plot_test_pred_comparison(pred, axes, lims=(-8, 6))
-    
     print("  Plotting R2 vs training set size for model comparison...")
     axes = subplots[1, 0]
     plot_cv_r2_curves(r2, axes)
     axes.set(ylim=(0.2, 0.8))
 
-    print("  Plotting variance explained by interactions of order k for site i")
+    print(
+        "  Plotting variance explained by interactions of order k for site i"
+    )
     axes = subplots[1, 1]
     plot_sites_variance_components(axes, sites)
 

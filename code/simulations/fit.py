@@ -1,3 +1,5 @@
+from code.plot_utils import get_rmsec
+
 import numpy as np
 import pandas as pd
 from gpmap.inference import LocalEpistasisRegression, SitesVCregression
@@ -26,7 +28,11 @@ if __name__ == "__main__":
         print("Fitting Local Epistasis Regression model...")
         print("  Learning interaction strenghts...")
         model = LocalEpistasisRegression(
-            seq_length=8, alphabet_type="dna", P=2, cg_rtol=1e-3,
+            seq_length=8,
+            alphabet_type="dna",
+            P=2,
+            cg_rtol=1e-2,
+            cg_atol=1e-5,
         )
         model.fit(X, y, y_var=y_var)
 
@@ -63,14 +69,22 @@ if __name__ == "__main__":
         a_values.to_csv(
             f"results/simulations.{model_name}.inferred_interaction_strength.csv"
         )
-        
-        print("  Making predictions for the test set under the inferred prior...")
+
+        ec = model.get_Pway_epistatic_coeffs_prior_statistics()
+        prior_rmsec = get_rmsec(ec)
+        prior_rmsec.to_csv(
+            f"results/simulations.{model_name}.inferred_prior_rmsec.csv"
+        )
+
+        print(
+            "  Making predictions for the test set under the inferred prior..."
+        )
         np.random.seed(0)
         X_test = np.random.choice(X_test, size=200, replace=False)
         pred = model.predict(X_test, calc_variance=True)
-        test = test.join(pred, rsuffix='pred')
-        test.to_csv(f'results/simulations.{model_name}.pred.ler.csv')
-        
+        test = test.join(pred, rsuffix="pred")
+        test.to_csv(f"results/simulations.{model_name}.pred.ler.csv")
+
         #################################################################
 
         print(
@@ -86,7 +100,7 @@ if __name__ == "__main__":
             f"results/simulations.{model_name}.inferred_lambda_U.ssVC.csv",
             index=False,
         )
-        
+
         print("  Saving correlations under the inferred prior...")
         corrs_df = model.get_empirical_pred_correlations_df()
         corrs_df.to_csv(

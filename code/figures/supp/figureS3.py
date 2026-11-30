@@ -1,6 +1,6 @@
 from code.plot_utils import (
+    DATASETS,
     FIG_WIDTH,
-    POSITION_LABELS,
     add_panel_labels,
     apply_plot_style,
 )
@@ -8,166 +8,137 @@ from code.plot_utils import (
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
-import seaborn as sns
+from matplotlib.ticker import LogLocator
+from scipy.stats import pearsonr
 
 
-def plot_gamma_i_to_j(
-    gamma_i_to_j, position_labels, axes, values="gamma", cmap="Blues_r"
-):
-
-    if values == "gamma":
-        gamma_label = r"$\gamma_{i \to j}$"
-    elif values == "correlation":
-        gamma_label = r"$\widetilde\gamma_{i \to j}$"
+def compare_lambda_U(x, y, axes, log_r2=True):
+    v = np.append(x["lambdas_norm"], y["lambdas_norm"])
+    lims = v.min() * 0.2, v.max() * 5
+    axes.scatter(
+        x["lambdas_norm"],
+        y["lambdas_norm"],
+        s=7.5,
+        alpha=0.5,
+        lw=0,
+        color='black'
+    )
+    if log_r2:
+        r2 = (
+            pearsonr(np.log10(x["lambdas_norm"]), np.log10(y["lambdas_norm"]))[
+                0
+            ]
+            ** 2
+        )
     else:
-        raise ValueError(f"Invalid values argument: {values}")
-
-    m = pd.pivot_table(
-        gamma_i_to_j, index="site_i", columns="site_j", values=values
+        r2 = pearsonr(x["lambdas_norm"], y["lambdas_norm"])[0] ** 2
+    axes.text(
+        0.05,
+        0.95,
+        r"$R^2$" + f"={r2:.2f}",
+        transform=axes.transAxes,
+        ha="left",
+        va="top",
+        fontsize=8,
     )
-    sns.heatmap(
-        m,
-        ax=axes,
-        cmap=cmap,
-        vmin=0,
-        vmax=1,
-        square=True,
-        cbar_kws={"label": gamma_label, "shrink": 0.7},
+    axes.axline(
+        (0, 0), slope=1, color="grey", linestyle="--", lw=0.5, alpha=0.5
     )
-    axes.set(
-        xticks=np.arange(len(position_labels)) + 0.5,
-        yticks=np.arange(len(position_labels)) + 0.5,
-        xticklabels=position_labels,
-        yticklabels=position_labels,
-        xlabel="Site $j$",
-        ylabel="Site $i$",
-    )
+    axes.set(xlim=lims, ylim=lims)
 
 
-def plot_gamma_D_pairs(
-    gamma_UD, position_labels, axes, D, values="gamma_UD", cmap="Blues_r"
-):
-    if values == "gamma_UD":
-        gamma_label = r"$\gamma_{\{i,j\}}$"
-    elif values == "cor_UD":
-        gamma_label = r"$\widetilde\gamma_{\{i,j\}}$"
-    else:
-        raise ValueError(f"Invalid values argument: {values}")
-
-    D_label = ",".join([str(i) for i in D])
-    S_not_D = [i for i in position_labels if i not in D]
-    gamma_U_D = gamma_UD.loc[gamma_UD["D"].astype(str) == D_label, :].copy()
-    gamma_U_D["i"] = [int(d.split(",")[0]) for d in gamma_U_D["U"]]
-    gamma_U_D["j"] = [int(d.split(",")[1]) for d in gamma_U_D["U"]]
-    m = (
-        pd.pivot_table(gamma_U_D, index="i", columns="j", values=values)
-        .reindex(S_not_D)
-        .T.reindex(S_not_D)
-        .T.fillna(0)
+def compare_corr_D(x, axes):
+    axes.scatter(
+        x["pred_cor"],
+        x["emp_cor"],
+        s=7.5,
+        alpha=0.5,
+        lw=0,
+        color='black'
     )
-    m = m + m.T
-    np.fill_diagonal(m.values, np.nan)
-
-    sns.heatmap(
-        m,
-        ax=axes,
-        cmap=cmap,
-        vmin=0,
-        vmax=1,
-        square=True,
-        cbar_kws={
-            "label": gamma_label + "({" + D_label + "})",
-            "shrink": 0.8,
-        },
+    r2 = pearsonr(x["pred_cor"], x["emp_cor"])[0] ** 2
+    axes.text(
+        0.05,
+        0.95,
+        r"$R^2$" + f"={r2:.2f}",
+        transform=axes.transAxes,
+        ha="left",
+        va="top",
+        fontsize=8,
     )
-    axes.set(
-        ylabel="Site $i$",
-        xlabel="Site $j$",
+    axes.axline(
+        (0, 0), slope=1, color="grey", linestyle="--", lw=0.5, alpha=0.5
     )
+    axes.axvline(0, color="grey", linestyle="--", lw=0.5, alpha=0.5)
+    axes.axhline(0, color="grey", linestyle="--", lw=0.5, alpha=0.5)
+    axes.set(xlim=(-0.2, 1), ylim=(-0.2, 1))
 
 
 if __name__ == "__main__":
-    dataset_name = "intron.30C"
-    position_labels = POSITION_LABELS[dataset_name]
-    model_label = "ssVC"
+    dataset = "intron.30C"
+    ler_lambda_u_path = f"results/{dataset}.ler.lambda_U.csv"
+    ssvc_lambda_u_path = f"results/{dataset}.ssVC.lambda_U.csv"
+    ssvc_corrs_path = f"results/{dataset}.ssVC.corrs.csv"
+    output_stem = "figures/figureS3"
     apply_plot_style()
 
-    print(f"Plotting gamma statistics for {model_label} model fit for {dataset_name} dataset")
+    print("Loading data...")
 
-    ##########################################################################
+    #########################################################################
+    n_datasets = len(DATASETS)
 
-    print("  Loading data for plotting")
-    fpath = f"results/{dataset_name}.{model_label}.gamma_i_to_j.csv"
-    gamma_i_to_j = pd.read_csv(fpath, index_col=0)
-
-    fpath = f"results/{dataset_name}.{model_label}.gamma_i_to_jk.csv"
-    gamma_i_to_jk = pd.read_csv(fpath, index_col=0)
-
-    print("  Loading gamma_UD statistics for pairs of sites")
-    fpath = f"results/{dataset_name}.{model_label}.gamma_UD_pairs.csv"
-    gamma_UDs = pd.read_csv(fpath, index_col=0)
-
-    ##########################################################################
-
-    print("  Making figure...")
+    print("Making figure...")
     fig, subplots = plt.subplots(
-        2, 4, figsize=(1.12 * FIG_WIDTH, FIG_WIDTH * 0.425)
+        1,
+        2,
+        figsize=(0.65 * FIG_WIDTH, 0.35 * FIG_WIDTH),
     )
 
-    axes = subplots[0, 0]
-    plot_gamma_i_to_j(gamma_i_to_j, position_labels, axes)
+    ###################################
 
-    axes = subplots[1, 0]
-    plot_gamma_i_to_j(
-        gamma_i_to_j,
-        position_labels,
-        axes,
-        values="correlation",
+    lambda_u_ler = pd.read_csv(
+        ler_lambda_u_path,
+        index_col=0,
+        dtype={"U": str},
+    )
+    lambda_u_ssvc = pd.read_csv(
+        ssvc_lambda_u_path,
+        index_col=0,
+        dtype={"U": str},
+    )
+    ssvc_corrs = pd.read_csv(
+        ssvc_corrs_path, dtype={"D": str}
     )
 
-    axes = subplots[0, 1]
-    plot_gamma_D_pairs(
-        gamma_i_to_jk, position_labels, axes, D=[5], values="gamma_UD"
+    axes = subplots[0]
+    compare_corr_D(ssvc_corrs, axes)
+    axes.set(
+        xlabel=r"Observed correlation",
+        ylabel=r"ssVC prior correlation",
+        aspect="equal",
     )
 
-    axes = subplots[1, 1]
-    plot_gamma_D_pairs(
-        gamma_i_to_jk, position_labels, axes, D=[5], values="cor_UD"
+    axes = subplots[1]
+    compare_lambda_U(lambda_u_ler, lambda_u_ssvc, axes)
+    axes.set(
+        yscale="log",
+        xscale="log",
+        xlabel=r"LER prior $\frac{\lambda_U}{k(\emptyset)\alpha^{\ell}}$",
+        ylabel=r"ssVC prior $\frac{\lambda_U}{k(\emptyset)\alpha^{\ell}}$",
+        aspect="equal",
+        xticks=np.geomspace(1e-6, 1e0, num=7),
+        yticks=np.geomspace(1e-6, 1e0, num=7),
     )
-
-    axes = subplots[0, 2]
-    plot_gamma_D_pairs(
-        gamma_i_to_jk, position_labels, axes, D=[21], values="gamma_UD"
+    axes.xaxis.set_minor_locator(
+        LogLocator(base=10, subs=np.arange(0, 10), numticks=100)
     )
-
-    axes = subplots[1, 2]
-    plot_gamma_D_pairs(
-        gamma_i_to_jk, position_labels, axes, D=[21], values="cor_UD"
-    )
-
-    axes = subplots[0, 3]
-    plot_gamma_D_pairs(
-        gamma_UDs, position_labels, axes, D=[2, 21], values="gamma_UD"
-    )
-
-    axes = subplots[1, 3]
-    plot_gamma_D_pairs(
-        gamma_UDs, position_labels, axes, D=[2, 21], values="cor_UD"
-    )
-
-    sns.despine(top=False, right=False)
 
     print("  Saving figure...")
-    fig.subplots_adjust(
-        wspace=0.5, hspace=0.4, left=0.05, right=0.95, bottom=0.125, top=0.95
-    )
+    fig.tight_layout()
     add_panel_labels(
-        subplots.flatten(),
-        labels=["A", "B", "C", "D", "E", "F", "G", "H"],
-        x_offset=-0.22,
-        y_offset=1.075,
+        subplots, ["A", "B"], x_offset=-0.22
     )
-    fig.savefig("figures/figureS3.png", dpi=300)
-    fig.savefig("figures/figureS3.svg", dpi=300)
-
+    # fig.subplots_adjust(hspace=0.4, wspace=0.3)
+    fig.savefig(f"{output_stem}.png", dpi=300)
+    fig.savefig(f"{output_stem}.svg", dpi=300)
     print("Done.")

@@ -17,13 +17,13 @@ from scipy.stats import pearsonr
 def plot_prior_vs_inferred_corr(corr, inferred_corr, axes):
     axes.scatter(
         inferred_corr["pred_cor"],
-        corr["cor"],
+        corr["pred_cor"],
         color="black",
         s=3.5,
         alpha=0.5,
         lw=0,
     )
-    r2 = pearsonr(inferred_corr["pred_cor"], corr["cor"])[0] ** 2
+    r2 = pearsonr(inferred_corr["pred_cor"], corr["pred_cor"])[0] ** 2
     axes.text(
         0.05,
         0.95,
@@ -87,21 +87,22 @@ if __name__ == "__main__":
 
     print("Loading data...")
     prior_a_matrix = pd.read_csv("results/simulations.ler.prior_a.csv", index_col=0)
+    prior_rmsec = pd.read_csv("results/simulations.ler.prior_rmsec.csv", index_col=0)
+    
     prior_corr = pd.read_csv(
-        "results/simulations.ler.prior_correlations.csv", dtype={"seq": str}
-    ).set_index("seq")
+        "results/simulations.ler.prior_correlations.csv", dtype={"D": str}
+    ).set_index("D")
 
-    obs_corr = pd.read_csv(
-        "results/simulations.ler.corrs.csv", dtype={"seq": str}
-    ).set_index("seq")
     inferred_corr = pd.read_csv(
-        "results/simulations.ler.corrs.csv", dtype={"seq": str}
-    ).set_index("seq")
+        "results/simulations.ler.corrs.ler.csv", dtype={"D": str}
+    ).set_index("D")
     inferred_a_matrix = pd.read_csv(
         "results/simulations.ler.inferred_interaction_strength.csv", index_col=0
     )
+    inferred_prior_rmsec = pd.read_csv("results/simulations.ler.inferred_prior_rmsec.csv", index_col=0)
 
     test = pd.read_csv("results/simulations.ler.pred.ler.csv", index_col=0).dropna()
+    
     ler_r2 = pd.read_csv("results/simulations.ler.r2.csv", index_col=0)
     ssVC_r2 = pd.read_csv("results/simulations.ssVC.r2.csv", index_col=0)
 
@@ -113,35 +114,31 @@ if __name__ == "__main__":
     print("  Plotting prior a matrix...")
     axes = subplots[0, 0]
     plot_interaction_matrix(
-        prior_a_matrix,
+        prior_rmsec,
         axes,
-        cbar_label="True interaction strength\n" + r"($1/a_{ij}\times 10^{3}$)",
-        vmax=25000,
-        scale_factor=1e-3,
+        cbar_label=r"LER-form $\sqrt{\mathbb{E}_f[\overline{\epsilon_{ij}^2}(f)]}$",
     )
 
-    print("  Plotting prior correlation landscape...")
+    print("  Plotting random field model correlation...")
     axes = subplots[0, 1]
-    plot_correlation_U_sites(prior_corr, axes, y="cor")
-    axes.set(ylabel="True prior correlation")
+    plot_correlation_U_sites(prior_corr, axes, y="pred_cor")
+    axes.set(ylabel="LER-form correlation")
 
     print("  Plotting observed correlation landscape...")
     axes = subplots[0, 2]
-    plot_correlation_U_sites(obs_corr, axes, y="emp_cor")
+    plot_correlation_U_sites(inferred_corr, axes, y="emp_cor")
     axes.set(ylabel="Observed correlation")
 
     print("  Plotting prior vs inferred correlation landscape...")
     axes = subplots[0, 3]
     plot_prior_vs_inferred_corr(prior_corr, inferred_corr, axes)
+    axes.set(ylabel="LER-form correlation", xlabel="Inferrede prior correlation")
 
     axes = subplots[1, 0]
     plot_interaction_matrix(
-        inferred_a_matrix,
+        inferred_prior_rmsec,
         axes,
-        cbar_label="Inferred interaction strength\n"
-        + r"($1/a_{ij}\times 10^{-3}$)",
-        vmax=25000,
-        scale_factor=1e-3,
+        cbar_label=r"LER inferred $\sqrt{\mathbb{E}_f[\overline{\epsilon_{ij}^2}(f)]}$",
     )
 
     print("  Plotting predictions vs true in held-out sequences")
@@ -166,7 +163,7 @@ if __name__ == "__main__":
         left=0.05, right=0.98, top=0.98, bottom=0.125, hspace=0.35, wspace=0.75
     )
     add_panel_labels(
-        subplots, ["A", "B", "C", "D", "E", "F", "G", "H"], x_offset=-0.22
+        subplots, ["A", "B", "C", "D", "E", "F", "G", "H"], x_offset=-0.24
     )
     fig.savefig("figures/figure2.png", dpi=300)
     fig.savefig("figures/figure2.svg", dpi=300)
