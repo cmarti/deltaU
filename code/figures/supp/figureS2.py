@@ -23,17 +23,15 @@ if __name__ == "__main__":
 
     for dataset_name, ax_row in zip(dataset_names, subplots):
         print(f"Loading data for {dataset_name}...")
-        a_matrix = pd.read_csv(
-            f"results/{dataset_name}.inferred_interaction_strength.csv",
-            index_col=0,
-        )
         ec = pd.read_csv(f"results/{dataset_name}.ler.prior_ec.csv")
         rmsec = get_rmsec(ec)
         
         inferred_corr = pd.read_csv(
-            f"results/{dataset_name}.corrs.csv", dtype={"seq": str}
-        ).set_index("seq")
+            f"results/{dataset_name}.ler.corrs.csv", dtype={"D": str}
+        ).set_index("D")
         r2 = pd.read_csv(f"results/{dataset_name}.r2_curves.csv")
+
+        ###########################################################
 
         print("  Plotting empirical correlation landscape...")
         axes = ax_row[0]
@@ -51,7 +49,7 @@ if __name__ == "__main__":
             axes,
             vmax=None,
             position_labels=POSITION_LABELS[dataset_name],
-            cbar_label=r'$\sqrt{\mathbb{E}_f[\overline{\epsilon_{ij}^2}(f)]}$'
+            cbar_label=r'Inferred prior $\sqrt{\mathbb{E}_f[\overline{\epsilon_{ij}^2}(f)]}$'
         )
         print("  Plotting R2 vs training set size for model comparison...")
         axes = ax_row[3]

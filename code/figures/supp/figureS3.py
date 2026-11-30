@@ -21,7 +21,7 @@ def compare_lambda_U(x, y, axes, log_r2=True):
         s=7.5,
         alpha=0.5,
         lw=0,
-        color='black'
+        color="black",
     )
     if log_r2:
         r2 = (
@@ -49,12 +49,7 @@ def compare_lambda_U(x, y, axes, log_r2=True):
 
 def compare_corr_D(x, axes):
     axes.scatter(
-        x["pred_cor"],
-        x["emp_cor"],
-        s=7.5,
-        alpha=0.5,
-        lw=0,
-        color='black'
+        x["pred_cor"], x["emp_cor"], s=7.5, alpha=0.5, lw=0, color="black"
     )
     r2 = pearsonr(x["pred_cor"], x["emp_cor"])[0] ** 2
     axes.text(
@@ -106,9 +101,7 @@ if __name__ == "__main__":
         index_col=0,
         dtype={"U": str},
     )
-    ssvc_corrs = pd.read_csv(
-        ssvc_corrs_path, dtype={"D": str}
-    )
+    ssvc_corrs = pd.read_csv(ssvc_corrs_path, dtype={"D": str})
 
     axes = subplots[0]
     compare_corr_D(ssvc_corrs, axes)
@@ -135,9 +128,7 @@ if __name__ == "__main__":
 
     print("  Saving figure...")
     fig.tight_layout()
-    add_panel_labels(
-        subplots, ["A", "B"], x_offset=-0.22
-    )
+    add_panel_labels(subplots, ["A", "B"], x_offset=-0.22)
     # fig.subplots_adjust(hspace=0.4, wspace=0.3)
     fig.savefig(f"{output_stem}.png", dpi=300)
     fig.savefig(f"{output_stem}.svg", dpi=300)
