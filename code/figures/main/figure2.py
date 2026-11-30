@@ -4,7 +4,6 @@ from code.plot_utils import (
     add_r2_label,
     apply_plot_style,
     plot_cv_r2_curves,
-    plot_train_pred_comparison,
 )
 
 import matplotlib.pyplot as plt
@@ -96,9 +95,6 @@ if __name__ == "__main__":
     inferred_corr = pd.read_csv(
         "results/simulations.ler.corrs.ler.csv", dtype={"D": str}
     ).set_index("D")
-    inferred_a_matrix = pd.read_csv(
-        "results/simulations.ler.inferred_interaction_strength.csv", index_col=0
-    )
     inferred_prior_rmsec = pd.read_csv("results/simulations.ler.inferred_prior_rmsec.csv", index_col=0)
 
     test = pd.read_csv("results/simulations.ler.pred.ler.csv", index_col=0).dropna()
