@@ -1,4 +1,4 @@
-from code.plot_utils import POSITION_LABELS, apply_plot_style
+from code.plot_utils import apply_plot_style
 from itertools import combinations, product
 
 import matplotlib.pyplot as plt
@@ -9,20 +9,20 @@ if __name__ == "__main__":
     dataset_name = "intron.30C"
     model_label = "ssVC"
 
-    positions_labels = POSITION_LABELS[dataset_name]
-    positions = np.arange(len(positions_labels))
     apply_plot_style()
 
-    mut_effs = pd.read_csv(f"results/{dataset_name}.{model_label}.mut_effs.csv", index_col=0)
+    print("Loading epistatic coefficients...")
     epistatic_coeffs = pd.read_csv(
         f"results/{dataset_name}.{model_label}.epistatic_coeffs.csv", index_col=0
     )
 
     mutations = list(combinations("ACGU", 2))
-    fignames = ["figureS7", "figureS8"]
+    figures = {"figureS7": (2, 21), "figureS8": (5, 18)}
+    xmin, xmax = -8.5, 8.5
+    bins = np.linspace(xmin, xmax, 40)
 
-    for U, figname in zip([(0, 7), (3, 4)], fignames):
-        print("  Plotting epistatic coefficients for positions", U)
+    for figname, (site_i, site_j) in figures.items():
+        print(f"Plotting epistatic coefficients for positions {site_i} and {site_j}...")
 
         fig, subplots = plt.subplots(
             len(mutations),
@@ -30,19 +30,16 @@ if __name__ == "__main__":
             figsize=(6, 6),
         )
 
-        xmin, xmax = -8.5, 8.5
-        for i, j in product(range(len(mutations)), repeat=2):
+        for (i, (a, b)), (j, (c, d)) in product(enumerate(mutations), repeat=2):
             axes = subplots[i, j]
-            a_i_1, a_i_2 = mutations[i]
-            a_j_1, a_j_2 = mutations[j]
-            label = f"{a_i_1}{positions_labels[U[0]]}{a_i_2}_{a_j_1}{positions_labels[U[1]]}{a_j_2}"
-            print("    Plotting epistatic coefficients for mutations", label)
+            mutation_i = f"{a}{site_i}{b}"
+            mutation_j = f"{c}{site_j}{d}"
 
             if i == j:
                 axes.text(
                     0.5,
                     0.5,
-                    f"Mutation {a_i_1}>{a_i_2}",
+                    f"Mutation {a}>{b}",
                     ha="center",
                     va="center",
                     fontsize=7,
@@ -50,8 +47,7 @@ if __name__ == "__main__":
                 axes.axis("off")
 
             else:
-                bins = np.linspace(xmin, xmax, 40)
-                values = epistatic_coeffs[label].values
+                values = epistatic_coeffs[f"{mutation_i}_{mutation_j}"].to_numpy()
                 axes.hist(
                     values,
                     bins=bins,
@@ -62,7 +58,7 @@ if __name__ == "__main__":
                     x=0, color="grey", linestyle="--", lw=0.5, alpha=0.5
                 )
 
-                label = f"{a_i_1}{positions_labels[U[0]]}{a_i_2}-{a_j_1}{positions_labels[U[1]]}{a_j_2}\n"
+                label = f"{mutation_i}-{mutation_j}\n"
                 label += (
                     r"$\overline{\epsilon_{UC}}(\hat f)$"
                     + f" = {np.mean(values):.2f}\n"
@@ -83,7 +79,6 @@ if __name__ == "__main__":
                 axes.set(
                     xlim=(xmin, xmax),
                     ylim=(0, 1000),
-                    # xticks=[xmin, 0, xmax],
                     yticks=[],
                     xticklabels=[],
                 )
@@ -92,28 +87,28 @@ if __name__ == "__main__":
             axes.set(
                 xticks=[-5, 0, 5],
                 xticklabels=[-5, 0, 5],
-                xlabel="Epistatic coefficient\n $\\epsilon_{UC}(\hat f)$",
+                xlabel="Epistatic coefficient\n $\\epsilon_{UC}(\\hat f)$",
             )
 
         for axes in subplots[1:, 0]:
             axes.set(ylabel="Density")
 
         fig.supylabel(
-            f"Mutation at position {positions_labels[U[0]]}",
+            f"Mutation at position {site_i}",
             fontsize=8,
             x=0.005,
             y=0.5,
             va="center",
         )
         fig.suptitle(
-            f"Mutation at position {positions_labels[U[1]]}",
+            f"Mutation at position {site_j}",
             fontsize=8,
             x=0.525,
             y=0.975,
             ha="center",
         )
 
-        print("  Rendering figure...    ")
+        print(f"  Saving {figname}...")
         fig.subplots_adjust(
             left=0.06,
             right=0.975,
@@ -123,5 +118,6 @@ if __name__ == "__main__":
             hspace=0.1,
         )
         fig.savefig(f"figures/{figname}.png", dpi=300)
+        plt.close(fig)
 
     print("Done.")

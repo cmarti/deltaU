@@ -29,11 +29,11 @@ if __name__ == "__main__":
         true_model_label = "ssVC-True" if base_model == "ssVC" else "LER-True"
 
         print("Defining models to evaluate")
-        kwargs = {"seq_length": 8, "alphabet_type": "rna", "cg_rtol": 1e-3}
+        kwargs = {"seq_length": 8, "alphabet_type": "dna", "cg_rtol": 1e-3}
         models = {
             "Additive": TruncatedModel(genotypes=X, max_k=1),
             "Pairwise": TruncatedModel(genotypes=X, max_k=2),
-            "Threeway": TruncatedModel(genotypes=X, max_k=3),
+            "Three-way": TruncatedModel(genotypes=X, max_k=3),
             "MEI": MinimumEpistasisInterpolator(**kwargs),
             "VC": VCregression(**kwargs),
             "CN": ConnectednessModelRegression(**kwargs),
@@ -66,18 +66,15 @@ if __name__ == "__main__":
                 X_test, f_test = test.index.values, test.f.values
 
                 for label, model in models.items():
+                    
+                    print(f"    Fitting {label} model...")
                     if label == true_model_label:
-                        print(f"    Loading data into {label} model...")
                         model.set_data(X=X_train, y=f_train, y_var=y_var_train)
                     else:
-                        print(f"    Fitting {label} model...")
                         model.fit(X=X_train, y=y_train, y_var=y_var_train)
                     
                     print("      Predicting landsacape...")
                     pred = model.predict()
-
-                    f_train_pred = pred.loc[X_train, "f"].values
-                    f_test_pred = pred.loc[X_test, "f"].values
 
                     record = evaluate_predictions(
                         pred,

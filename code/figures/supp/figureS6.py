@@ -55,15 +55,14 @@ def plot_gamma_D_pairs(
         raise ValueError(f"Invalid values argument: {values}")
 
     D_label = ",".join([str(i) for i in D])
-    S_not_D = [i for i in position_labels if i not in D]
+    remaining_sites = [site for site in position_labels if site not in D]
     gamma_U_D = gamma_UD.loc[gamma_UD["D"].astype(str) == D_label, :].copy()
     gamma_U_D["i"] = [int(d.split(",")[0]) for d in gamma_U_D["U"]]
     gamma_U_D["j"] = [int(d.split(",")[1]) for d in gamma_U_D["U"]]
     m = (
         pd.pivot_table(gamma_U_D, index="i", columns="j", values=values)
-        .reindex(S_not_D)
-        .T.reindex(S_not_D)
-        .T.fillna(0)
+        .reindex(index=remaining_sites, columns=remaining_sites)
+        .fillna(0)
     )
     m = m + m.T
     np.fill_diagonal(m.values, np.nan)
@@ -92,11 +91,7 @@ if __name__ == "__main__":
     model_label = "ssVC"
     apply_plot_style()
 
-    print(f"Plotting gamma statistics for {model_label} model fit for {dataset_name} dataset")
-
-    ##########################################################################
-
-    print("  Loading data for plotting")
+    print(f"Loading {model_label} gamma statistics for {dataset_name}...")
     fpath = f"results/{dataset_name}.{model_label}.gamma_i_to_j.csv"
     gamma_i_to_j = pd.read_csv(fpath, index_col=0)
 
@@ -107,53 +102,26 @@ if __name__ == "__main__":
     fpath = f"results/{dataset_name}.{model_label}.gamma_UD_pairs.csv"
     gamma_UDs = pd.read_csv(fpath, index_col=0)
 
-    ##########################################################################
-
-    print("  Making figure...")
+    print("Making figure...")
     fig, subplots = plt.subplots(
         2, 4, figsize=(1.12 * FIG_WIDTH, FIG_WIDTH * 0.425)
     )
 
-    axes = subplots[0, 0]
-    plot_gamma_i_to_j(gamma_i_to_j, position_labels, axes)
-
-    axes = subplots[1, 0]
+    plot_gamma_i_to_j(gamma_i_to_j, position_labels, subplots[0, 0])
     plot_gamma_i_to_j(
-        gamma_i_to_j,
-        position_labels,
-        axes,
-        values="correlation",
+        gamma_i_to_j, position_labels, subplots[1, 0], values="correlation"
     )
 
-    axes = subplots[0, 1]
-    plot_gamma_D_pairs(
-        gamma_i_to_jk, position_labels, axes, D=[5], values="gamma_UD"
-    )
-
-    axes = subplots[1, 1]
-    plot_gamma_D_pairs(
-        gamma_i_to_jk, position_labels, axes, D=[5], values="cor_UD"
-    )
-
-    axes = subplots[0, 2]
-    plot_gamma_D_pairs(
-        gamma_i_to_jk, position_labels, axes, D=[21], values="gamma_UD"
-    )
-
-    axes = subplots[1, 2]
-    plot_gamma_D_pairs(
-        gamma_i_to_jk, position_labels, axes, D=[21], values="cor_UD"
-    )
-
-    axes = subplots[0, 3]
-    plot_gamma_D_pairs(
-        gamma_UDs, position_labels, axes, D=[2, 21], values="gamma_UD"
-    )
-
-    axes = subplots[1, 3]
-    plot_gamma_D_pairs(
-        gamma_UDs, position_labels, axes, D=[2, 21], values="cor_UD"
-    )
+    backgrounds = [
+        (gamma_i_to_jk, [5]),
+        (gamma_i_to_jk, [21]),
+        (gamma_UDs, [2, 21]),
+    ]
+    for column, (gamma, sites) in enumerate(backgrounds, start=1):
+        plot_gamma_D_pairs(gamma, position_labels, subplots[0, column], D=sites)
+        plot_gamma_D_pairs(
+            gamma, position_labels, subplots[1, column], D=sites, values="cor_UD"
+        )
 
     sns.despine(top=False, right=False)
 
@@ -162,13 +130,12 @@ if __name__ == "__main__":
         wspace=0.5, hspace=0.4, left=0.05, right=0.95, bottom=0.125, top=0.95
     )
     add_panel_labels(
-        subplots.flatten(),
+        subplots,
         labels=["A", "B", "C", "D", "E", "F", "G", "H"],
         x_offset=-0.22,
         y_offset=1.075,
     )
-    fname = 'figureS6'
-    fig.savefig(f"figures/{fname}.png", dpi=300)
-    fig.savefig(f"figures/{fname}.svg", dpi=300)
+    fig.savefig("figures/figureS6.png", dpi=300)
+    fig.savefig("figures/figureS6.svg", dpi=300)
 
     print("Done.")

@@ -1,13 +1,17 @@
 from code.plot_utils import (
     FIG_WIDTH,
+    LER_INF_LAMBDA,
+    LER_RF_LAMBDA,
+    SSVC_INF_LAMBDA,
+    SSVC_RF_LAMBDA,
     apply_plot_style,
+    pearson_r2,
 )
 
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 from gpmap.plot.mpl import plot_correlation_U_sites
-from scipy.stats import pearsonr
 
 
 def scatter(x, y, log_r2=True):
@@ -20,9 +24,9 @@ def scatter(x, y, log_r2=True):
         lw=0,
     )
     if log_r2:
-        r2 = pearsonr(np.log10(x), np.log10(y))[0] ** 2
+        r2 = pearson_r2(np.log10(x), np.log10(y))
     else:
-        r2 = pearsonr(x, y)[0] ** 2
+        r2 = pearson_r2(x, y)
     axes.text(
         0.05,
         0.95,
@@ -37,68 +41,9 @@ def scatter(x, y, log_r2=True):
     )
 
 
-def plot_prior_vs_inferred_corr(corr, inferred_corr, axes):
-    axes.scatter(
-        inferred_corr["pred_cor"],
-        corr["cor"],
-        color="black",
-        s=5,
-        alpha=0.5,
-        lw=0,
-    )
-    r2 = pearsonr(inferred_corr["pred_cor"], corr["cor"])[0] ** 2
-    axes.text(
-        0.05,
-        0.95,
-        r"$R^2$" + f"={r2:.2f}",
-        transform=axes.transAxes,
-        ha="left",
-        va="top",
-        fontsize=6,
-    )
-    axes.set(
-        xlabel="Predicted correlation",  # yticklabels=[],
-        ylabel="True prior correlation",
-    )
-    axes.axline(
-        (0, 0), slope=1, color="grey", linestyle="--", lw=0.75, alpha=0.5
-    )
-    axes.axhline(0, color="grey", linestyle="--", lw=0.75, alpha=0.5)
-    axes.axvline(0, color="grey", linestyle="--", lw=0.75, alpha=0.5)
-
 
 if __name__ == "__main__":
     apply_plot_style()
-
-    model_label = "ler"
-    print(f"Loading data for simulations from {model_label}...")
-    fpath = f"results/simulations.{model_label}.prior_lambda_U.csv"
-    lambda_U_ler = pd.read_csv(fpath, dtype={"U": str}).set_index("U")
-    lambda_U_ler['d_jittered'] = lambda_U_ler['k_jittered']
-
-    fpath = f"results/simulations.{model_label}.inferred_lambda_U.ler.csv"
-    ler_lambda_U_ler_inferred = pd.read_csv(fpath, dtype={"U": str}).set_index("U")
-    ler_lambda_U_ler_inferred['d_jittered'] = ler_lambda_U_ler_inferred['k_jittered']
-
-    fpath = f"results/simulations.{model_label}.inferred_lambda_U.ssVC.csv"
-    ler_lambda_U_ssVC_inferred = pd.read_csv(fpath, dtype={"U": str}).set_index("U")
-    ler_lambda_U_ssVC_inferred['d_jittered'] = ler_lambda_U_ssVC_inferred['k_jittered']
-    
-    model_label = "ssVC"
-    print(f"Loading data for simulations from {model_label}...")
-    fpath = f"results/simulations.{model_label}.prior_lambda_U.csv"
-    lambda_U_ssVC = pd.read_csv(fpath, dtype={"U": str}).set_index("U")
-    lambda_U_ssVC['d_jittered'] = lambda_U_ssVC['k_jittered']
-
-    fpath = f"results/simulations.{model_label}.inferred_lambda_U.ler.csv"
-    ssVC_lambda_U_ler_inferred = pd.read_csv(fpath, dtype={"U": str}).set_index("U")
-    ssVC_lambda_U_ler_inferred['d_jittered'] = ssVC_lambda_U_ler_inferred['k_jittered']
-
-    fpath = f"results/simulations.{model_label}.inferred_lambda_U.ssVC.csv"
-    ssVC_lambda_U_ssVC_inferred = pd.read_csv(fpath, dtype={"U": str}).set_index("U")
-    ssVC_lambda_U_ssVC_inferred['d_jittered'] = ssVC_lambda_U_ssVC_inferred['k_jittered']
-    
-    #########################################################################
 
     print("Making figure...")
     fig, subplots = plt.subplots(
@@ -106,79 +51,63 @@ if __name__ == "__main__":
         3,
         figsize=(0.75 * FIG_WIDTH, 0.5 * FIG_WIDTH),
     )
-    subplots = subplots.T
-
-    ###################################
-
     ylim = (5e-3, 1e4)
     xlim = (5e-3, 1e4)
-    axes = subplots[0, 0]
-    plot_correlation_U_sites(lambda_U_ler, axes, y="lambdas")
-    axes.set(
-        yscale="log",
-        xlabel="",
-        xticklabels=[],
-        ylabel=r"LER-form random field model $\lambda_U$",
-        ylim=ylim,
-    )
 
-    axes = subplots[1, 0]
-    scatter(ler_lambda_U_ler_inferred["lambdas"], lambda_U_ler["lambdas"])
-    axes.set(
-        yscale="log",
-        xscale="log",
-        xlabel="",
-        xticklabels=[],
-        yticklabels=[],
-        ylim=ylim,
-        xlim=xlim,
-    )
+    for model_label, ax_row in zip(["ler", "ssVC"], subplots):
+        print(f"Loading data for simulations from {model_label}...")
+        fpath = f"results/simulations.{model_label}.prior_lambda_U.csv"
+        lambda_U = pd.read_csv(fpath, dtype={"U": str}).set_index("U")
+        lambda_U['d_jittered'] = lambda_U['k_jittered']
 
-    axes = subplots[2, 0]
-    scatter(ler_lambda_U_ssVC_inferred["lambdas"], lambda_U_ler["lambdas"])
-    axes.set(
-        yscale="log",
-        xscale="log",
-        xlabel="",
-        xticklabels=[],
-        yticklabels=[],
-        ylim=ylim,
-        xlim=xlim,
-    )
+        fpath = f"results/simulations.{model_label}.inferred_lambda_U.ler.csv"
+        lambda_U_ler_inferred = pd.read_csv(fpath, dtype={"U": str}).set_index("U")
+        lambda_U_ler_inferred['d_jittered'] = lambda_U_ler_inferred['k_jittered']
+
+        fpath = f"results/simulations.{model_label}.inferred_lambda_U.ssVC.csv"
+        lambda_U_ssVC_inferred = pd.read_csv(fpath, dtype={"U": str}).set_index("U")
+        lambda_U_ssVC_inferred['d_jittered'] = lambda_U_ssVC_inferred['k_jittered']
+    
+        #########################################################################
+
+        axes = ax_row[0]
+        plot_correlation_U_sites(lambda_U, axes, y="lambdas")
+        axes.set(
+            yscale="log",
+            xlabel="",
+            ylim=ylim,
+        )
+
+        axes = ax_row[1]
+        scatter(lambda_U_ler_inferred["lambdas"], lambda_U["lambdas"])
+        axes.set(
+            yscale="log",
+            xscale="log",
+            xlabel="",
+            yticklabels=[],
+            ylim=ylim,
+            xlim=xlim,
+        )
+
+        axes = ax_row[2]
+        scatter(lambda_U_ssVC_inferred["lambdas"], lambda_U["lambdas"])
+        axes.set(
+            yscale="log",
+            xscale="log",
+            xlabel="",
+            yticklabels=[],
+            ylim=ylim,
+            xlim=xlim,
+        )
 
     ###################################
-
-    axes = subplots[0, 1]
-    plot_correlation_U_sites(lambda_U_ssVC, axes, y="lambdas")
-    axes.set(
-        yscale="log",
-        xlabel="Interaction order $k$",
-        ylabel=r"ssVC-form random field model $\lambda_U$",
-        ylim=ylim,
-    )
-
-    axes = subplots[1, 1]
-
-    scatter(ssVC_lambda_U_ler_inferred["lambdas"], lambda_U_ssVC["lambdas"])
-    axes.set(
-        yscale="log",
-        xscale="log",
-        xlabel=r"LER inferred prior $\lambda_U$",
-        ylim=ylim,
-        yticklabels=[],
-        xlim=xlim,
-    )
-
-    axes = subplots[2, 1]
-    scatter(ssVC_lambda_U_ssVC_inferred["lambdas"], lambda_U_ssVC["lambdas"])
-    axes.set(
-        yscale="log",
-        xscale="log",
-        xlabel=r"ssVC inferred prior $\lambda_U$",
-        ylim=ylim,
-        yticklabels=[],
-        xlim=xlim,
-    )
+    subplots[0, 0].set(ylabel=LER_RF_LAMBDA)
+    subplots[1, 0].set(ylabel=SSVC_RF_LAMBDA)
+    subplots[1, 0].set(xlabel='Interaction order $k$')
+    subplots[1, 1].set(xlabel=LER_INF_LAMBDA)
+    subplots[1, 2].set(xlabel=SSVC_INF_LAMBDA)
+    for ax in subplots[0]:
+        ax.set(xticklabels=[])
 
     print("  Saving figure...")
     fig.tight_layout()

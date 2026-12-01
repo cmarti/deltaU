@@ -2,7 +2,7 @@ from code.plot_utils import DATASETS
 
 import numpy as np
 import pandas as pd
-from gpmap.datasets import DataSet, list_available_datasets
+from gpmap.datasets import DataSet
 
 
 def generate_cv_curve_data(data):
@@ -28,7 +28,7 @@ if __name__ == "__main__":
         print(f"Splitting data for r2 curves for {dataset_name} dataset...")
         
         print("  Loading data")
-        if dataset_name not in list_available_datasets():
+        if dataset_name in {"fyn-sh3", "intron.30C"}:
             data = pd.read_csv(f'data/processed/{dataset_name}.csv', index_col=0)
         else:
             data = DataSet(dataset_name).data
@@ -42,6 +42,7 @@ if __name__ == "__main__":
             results.append({'i': i, 'p': p})
             train.to_csv(f"data/processed/splits/{dataset_name}.{i}.train.csv")
             test.to_csv(f"data/processed/splits/{dataset_name}.{i}.test.csv")
+            
         results = pd.DataFrame(results)
         results.to_csv(f"data/processed/splits/{dataset_name}.splits.csv")
 

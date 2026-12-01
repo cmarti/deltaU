@@ -49,6 +49,13 @@ if __name__ == "__main__":
     corrs_df = model.get_empirical_pred_correlations_df()
     corrs_df["seq"] = corrs_df.index
     corrs_df.to_csv(f"results/{dataset_label}.ler.corrs.csv", index=False)
+
+    model.get_variance_components().to_csv(
+        f"results/{dataset_label}.ler.lambda_U.csv"
+    )
+    model.get_Pway_epistatic_coeffs_prior_statistics(P=2).to_csv(
+        f"results/{dataset_label}.ler.prior_ec.csv", index=False
+    )
     
     #####################################################################
     
@@ -61,6 +68,13 @@ if __name__ == "__main__":
     print("  Saving lambda_U")
     fpath = f"results/{dataset_label}.ssVC.lambda_U.npy"
     np.save(fpath, model.lambdas)
+
+    model.get_variance_components().to_csv(
+        f"results/{dataset_label}.ssVC.lambda_U.csv"
+    )
+    model.get_empirical_pred_correlations_df().to_csv(
+        f"results/{dataset_label}.ssVC.corrs.csv", index=False
+    )
 
     print("Done.")
     

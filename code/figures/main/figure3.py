@@ -1,16 +1,18 @@
 from code.plot_utils import (
     FIG_WIDTH,
-    POSITION_LABELS,
+    LER_INF_COR,
+    OBS_COR,
     add_panel_labels,
     apply_plot_style,
     get_rmsec,
     plot_cv_r2_curves,
+    plot_obs_correlation_D,
     plot_pred_vs_obs_corr,
+    plot_rmsec,
 )
 
 import matplotlib.pyplot as plt
 import pandas as pd
-from gpmap.plot.mpl import plot_correlation_U_sites, plot_interaction_matrix
 
 if __name__ == "__main__":
     dataset_names = ["smn1", "dmsc"]
@@ -37,24 +39,18 @@ if __name__ == "__main__":
 
         #########################################################
 
-        print("  Plotting empirical correlation landscape...")
+        print("  Plotting observed correlation landscape...")
         axes = ax_row[0]
-        plot_correlation_U_sites(inferred_corr, axes, y="emp_cor")
-        axes.set(ylabel="Observed correlation", xlabel="Hamming distance")
+        plot_obs_correlation_D(inferred_corr, axes, y="emp_cor", ylabel=OBS_COR)
 
         print("  Plotting prior vs inferred correlation landscape...")
         axes = ax_row[1]
-        plot_pred_vs_obs_corr(inferred_corr, axes)
+        plot_pred_vs_obs_corr(inferred_corr, axes, xlabel=LER_INF_COR)
 
         print("  Plotting prior a matrix...")
         axes = ax_row[2]
-        plot_interaction_matrix(
-            rmsec,
-            axes,
-            vmax=None,
-            position_labels=POSITION_LABELS[dataset_name],
-            cbar_label=r"$\sqrt{\mathbb{E}_f[\overline{\epsilon_{ij}^2}(f)]}$",
-        )
+        plot_rmsec(rmsec, axes, dtype="prior", dataset_name=dataset_name)
+        
         print("  Plotting R2 vs training set size for model comparison...")
         axes = ax_row[3]
         plot_cv_r2_curves(r2, axes)

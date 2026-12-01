@@ -1,19 +1,19 @@
 from code.plot_utils import (
     FIG_WIDTH,
+    LER_RF_COR,
     POSITION_LABELS,
     add_panel_labels,
     apply_plot_style,
     get_rmsec,
     plot_cv_r2_curves,
+    plot_obs_correlation_D,
     plot_pred_vs_obs_corr,
+    plot_rmsec,
 )
 
 import matplotlib.pyplot as plt
-import numpy as np
 import pandas as pd
 from gpmap.plot.mpl import (
-    plot_correlation_U_sites,
-    plot_interaction_matrix,
     plot_site_pairs_variance_components,
     plot_sites_variance_components,
 )
@@ -30,7 +30,7 @@ if __name__ == "__main__":
 
     print("Loading data for plotting")
     print("  Loading correlation data and LER estimates...")
-    nodes_df = pd.read_csv(
+    ler_corrs = pd.read_csv(
         f"results/{dataset_name}.ler.corrs.csv",
         dtype={"D": str},
         index_col="D",
@@ -75,23 +75,15 @@ if __name__ == "__main__":
 
     print("  Plotting correlation landscape...")
     axes = subplots[0, 1]
-    plot_correlation_U_sites(nodes_df, axes, y="emp_cor")
-    axes.set(ylabel="Observed correlation", xlabel="Hamming distance")
+    plot_obs_correlation_D(ler_corrs, axes, y="pred_cor", ylabel=LER_RF_COR)
 
     print("  Plotting predicted vs observed correlations...")
     axes = subplots[0, 2]
-    plot_pred_vs_obs_corr(nodes_df, axes)
+    plot_pred_vs_obs_corr(ler_corrs, axes, xlabel=LER_RF_COR)
 
     print("  Plotting a matrix...")
     axes = subplots[0, 3]
-    plot_interaction_matrix(
-        prior_rmsec,
-        axes,
-        vmax=4.,
-        scale_factor=1,
-        position_labels=POSITION_LABELS[dataset_name],
-        cbar_label=r"Inferred prior $\sqrt{\mathbb{E}_f[\overline{\epsilon_{ij}^2}(f)]}$",
-    )
+    plot_rmsec(prior_rmsec, axes, dtype='prior', dataset_name=dataset_name, vmax=4.)
 
     print("  Plotting R2 vs training set size for model comparison...")
     axes = subplots[1, 0]
@@ -106,14 +98,7 @@ if __name__ == "__main__":
 
     print("  Plotting RMS epistatic coefficients")
     axes = subplots[1, 2]
-    plot_interaction_matrix(
-        rmsec,
-        axes,
-        vmax=3,
-        position_labels=POSITION_LABELS[dataset_name],
-        cbar_label="RMS epistatic coefficient",
-        scale_factor=1.0,
-    )
+    plot_rmsec(rmsec, axes, dtype='landscape', dataset_name=dataset_name, vmax=3.)
 
     print(
         "  Plotting variance explained by interactions of order k=2 and k>2 for pairs of sites"

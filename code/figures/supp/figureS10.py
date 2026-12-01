@@ -2,23 +2,17 @@ from code.plot_utils import (
     POSITION_LABELS,
     apply_plot_style,
     arrange_axis,
+    plot_landscape_histogram,
 )
 
 import gpmap.plot.mpl as mplot
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
-from gpmap.utils import read_edges
 from matplotlib.patches import Patch
 
 
-def plot_function_hist(ndf, vmin, vmax, nodes_hist_axes, c, cmap="viridis"):
-    bins = np.linspace(vmin, vmax, 30)
-    mplot.plot_color_hist(nodes_hist_axes, ndf[c], cmap=cmap, bins=bins)
-    nodes_hist_axes.set_ylabel("Frequency", fontsize=7)
-
-
-def style_visualization(axes):
+def style_visualization(axes, x, y):
     arrange_axis(
         axes,
         x=x,
@@ -51,22 +45,19 @@ if __name__ == "__main__":
         f"results/{dataset_name}.ssVC.map.mf_{mf}.nodes.pq"
     )
     nodes_df.index = [x.replace("T", "U") for x in nodes_df.index]
-    edges_df = read_edges(f"results/{dataset_name}.edges.npz")
-    mapping = {"A": 0.1, "C": 0.65, "G": 0.33, "U": 0.9}
-    for pos in range(8):
-        nodes_df[position_labels[pos]] = [
-            mapping[x[pos]] for x in nodes_df.index
-        ]
+    allele_colors = {"A": 0.1, "C": 0.65, "G": 0.33, "U": 0.9}
+    for position, site in enumerate(position_labels):
+        nodes_df[site] = [allele_colors[seq[position]] for seq in nodes_df.index]
 
     print("  Computing background-specific allelic effects")
     seqs_array = np.array([[c for c in x] for x in nodes_df.index])
-    for position in range(8):
+    for position, site in enumerate(position_labels):
         alleles = seqs_array.copy()
         cols = []
         for allele in "ACGU":
             alleles[:, position] = allele
             seqs = np.array(["".join(x) for x in alleles])
-            label = f"{position_labels[position]}{allele}"
+            label = f"{site}{allele}"
             cols.append(label)
             nodes_df[label] = nodes_df["function"].reindex(seqs).values
 
@@ -76,23 +67,21 @@ if __name__ == "__main__":
 
     print("  Plotting visualization")
 
-    fig, subplots = plt.subplots(8, 5, figsize=(16, 20))
+    fig, subplots = plt.subplots(len(position_labels), 5, figsize=(16, 20))
 
     print("    Plotting nodes")
     cmap = "coolwarm"
-    for p, ax_col in enumerate(subplots):
-        print(f"    Coloring by alleles at position {position_labels[p]}")
-        axes = ax_col[0]
+    for site, row in zip(position_labels, subplots):
+        print(f"    Coloring by alleles at position {site}...")
+        axes = row[0]
         mplot.plot_nodes(
             axes,
             nodes_df,
-            x=str(x),
-            y=str(y),
-            sort_by=str(z),
+            x=x,
+            y=y,
+            sort_by=z,
             sort_ascending=False,
-            # sort_by="function",
-            # sort_ascending=True,
-            color=position_labels[p],
+            color=site,
             cmap="magma",
             vmin=0,
             vmax=1,
@@ -102,14 +91,14 @@ if __name__ == "__main__":
         )
         # Add categorical legend for magma colormap
         legend_elements = [
-            Patch(facecolor=plt.cm.magma(mapping[allele]), label=allele)
+            Patch(facecolor=plt.cm.magma(allele_colors[allele]), label=allele)
             for allele in "ACGU"
         ]
         axes.legend(handles=legend_elements, loc=4)
-        style_visualization(axes)
+        style_visualization(axes, x, y)
 
-        for allele, axes in zip("ACGU", ax_col[1:]):
-            label = f"{position_labels[p]}{allele}"
+        for allele, axes in zip("ACGU", row[1:]):
+            label = f"{site}{allele}"
             print(f"      Coloring by {label}")
             legendx, legendy = -0.05, 0.25
             nodes_hist_axes = axes.inset_axes(
@@ -123,9 +112,9 @@ if __name__ == "__main__":
             mplot.plot_nodes(
                 axes,
                 nodes_df,
-                x=str(x),
-                y=str(y),
-                sort_by=str(z),
+                x=x,
+                y=y,
+                sort_by=z,
                 sort_ascending=False,
                 color=label,
                 size=1.5,
@@ -137,19 +126,18 @@ if __name__ == "__main__":
                 rasterized=True,
             )
 
-            plot_function_hist(
-                nodes_df, vmin, vmax, nodes_hist_axes, c=label, cmap=cmap
+            plot_landscape_histogram(
+                nodes_hist_axes, nodes_df[label], vmin, vmax, cmap=cmap
             )
             nodes_hist_axes.set_facecolor("none")
             nodes_cbar_axes.set(xticks=[-4, -2, 0, 2, 4])
             nodes_cbar_axes.set_xticklabels([-4, -2, 0, 2, 4], fontsize=6)
             cbar_label = f"Allelic effect\n{label}"
             nodes_cbar_axes.set_xlabel(cbar_label, fontsize=7)
-            style_visualization(axes)
+            style_visualization(axes, x, y)
 
     print("  Saving figure...")
     fig.tight_layout()
-    fname = "figures/figureS10"
-    fig.savefig(f"{fname}.png", dpi=300)
-    fig.savefig(f"{fname}.svg", dpi=300)
+    fig.savefig("figures/figureS10.png", dpi=300)
+    fig.savefig("figures/figureS10.svg", dpi=300)
     print("Done.")

@@ -6,7 +6,7 @@ import pandas as pd
 from gpmap.inference import LocalEpistasisRegression, SitesVCregression
 
 if __name__ == "__main__":
-    for dataset_name in DATASETS:
+    for dataset_name in DATASETS[:-1]:
         
         print(f"Loading data for {dataset_name}...")
         data = pd.read_csv(
