@@ -41,26 +41,29 @@ conda activate snakemake
 
 ## Reproducing the Results
 
-Once installed, you can run the full workflow with:
+To generate all scripted figures from the analysis results included in the repository, run
 
 ```bash
-snakemake --snakefile Snakefile --cores 1 --use-conda all
+snakemake --cores 1
 ```
 
-Alternatively, you can generate only the main or supplementary figures:
+Use a target to generate a subset of the figures.
 
 ```bash
-snakemake --snakefile Snakefile --cores 1 --use-conda main_figures
-snakemake --snakefile Snakefile --cores 1 --use-conda supplementary_figures
+snakemake --cores 1 main_figures
+snakemake --cores 1 supplementary_figures
+snakemake --cores 1 figureS11
 ```
 
-You can also generate panels for specific figures of interest, for example:
+The default workflow uses the checked-in tables and maps as inputs. It runs the figure scripts when their outputs are missing or out of date. Use `--dry-run` to see what is scheduled or `--forceall` to regenerate the figures from the saved results. Figure 1 is supplied as `figures/figure1.svg`. The scripts generate Figures 2–5 and S1–S11.
+
+To explicitly rerun data processing, fitting, cross-validation, and plotting from scratch, run
 
 ```bash
-snakemake --snakefile Snakefile --cores 1 --use-conda figure3
+snakemake --cores 1 --forceall all --config recompute=true
 ```
 
-Note: computation of the R2 values for different amounts of training data is computationally expensive. We provide the R2 values in the repository and the code to obtain it is commented out in the Snakefile.
+This command overwrites the saved analysis outputs. The cross-validation calculations are computationally expensive. To rebuild the analysis alone, use the `analysis` target with the same flags.
 
 ## Output
 
