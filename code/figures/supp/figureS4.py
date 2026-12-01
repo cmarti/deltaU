@@ -1,146 +1,132 @@
-from code.plot_utils import POSITION_LABELS, apply_plot_style
-from itertools import combinations, product
+from code.plot_utils import (
+    FIG_WIDTH,
+    add_panel_labels,
+    apply_plot_style,
+)
 
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
+from matplotlib.ticker import LogLocator
+from scipy.stats import pearsonr
+
+
+def compare_lambda_U(x, y, axes, log_r2=True):
+    v = np.append(x["lambdas_norm"], y["lambdas_norm"])
+    lims = v.min() * 0.2, v.max() * 5
+    axes.scatter(
+        x["lambdas_norm"],
+        y["lambdas_norm"],
+        s=7.5,
+        alpha=0.5,
+        lw=0,
+        color="black",
+    )
+    if log_r2:
+        r2 = (
+            pearsonr(np.log10(x["lambdas_norm"]), np.log10(y["lambdas_norm"]))[
+                0
+            ]
+            ** 2
+        )
+    else:
+        r2 = pearsonr(x["lambdas_norm"], y["lambdas_norm"])[0] ** 2
+    axes.text(
+        0.05,
+        0.95,
+        r"$R^2$" + f"={r2:.2f}",
+        transform=axes.transAxes,
+        ha="left",
+        va="top",
+        fontsize=8,
+    )
+    axes.axline(
+        (0, 0), slope=1, color="grey", linestyle="--", lw=0.5, alpha=0.5
+    )
+    axes.set(xlim=lims, ylim=lims)
+
+
+def compare_corr_D(x, axes):
+    axes.scatter(
+        x["pred_cor"], x["emp_cor"], s=7.5, alpha=0.5, lw=0, color="black"
+    )
+    r2 = pearsonr(x["pred_cor"], x["emp_cor"])[0] ** 2
+    axes.text(
+        0.05,
+        0.95,
+        r"$R^2$" + f"={r2:.2f}",
+        transform=axes.transAxes,
+        ha="left",
+        va="top",
+        fontsize=8,
+    )
+    axes.axline(
+        (0, 0), slope=1, color="grey", linestyle="--", lw=0.5, alpha=0.5
+    )
+    axes.axvline(0, color="grey", linestyle="--", lw=0.5, alpha=0.5)
+    axes.axhline(0, color="grey", linestyle="--", lw=0.5, alpha=0.5)
+    axes.set(xlim=(-0.2, 1), ylim=(-0.2, 1))
+
 
 if __name__ == "__main__":
-    dataset_name = "intron.30C"
-    model_label = "ssVC"
-    positions_labels = POSITION_LABELS[dataset_name]
-    positions = np.arange(len(positions_labels))
-
-    mut_effs = pd.read_csv(f"results/{dataset_name}.{model_label}.mut_effs.csv", index_col=0)
-    epistatic_coeffs = pd.read_csv(
-        f"results/{dataset_name}.{model_label}.epistatic_coeffs.csv", index_col=0
-    )
+    dataset = "intron.30C"
+    ler_lambda_u_path = f"results/{dataset}.ler.lambda_U.csv"
+    ssvc_lambda_u_path = f"results/{dataset}.ssVC.lambda_U.csv"
+    ssvc_corrs_path = f"results/{dataset}.ssVC.corrs.csv"
+    output_stem = "figures/figureS4"
     apply_plot_style()
 
+    print("Loading data...")
+
+    lambda_u_ler = pd.read_csv(
+        ler_lambda_u_path,
+        index_col=0,
+        dtype={"U": str},
+    )
+    lambda_u_ssvc = pd.read_csv(
+        ssvc_lambda_u_path,
+        index_col=0,
+        dtype={"U": str},
+    )
+    ssvc_corrs = pd.read_csv(ssvc_corrs_path, dtype={"D": str})
+
+    #########################################################################
+
+    print("Making figure...")
     fig, subplots = plt.subplots(
-        8,
-        8,
-        figsize=(8, 8),  # sharex=True, sharey=True
+        1,
+        2,
+        figsize=(0.65 * FIG_WIDTH, 0.35 * FIG_WIDTH),
     )
 
-    mutations = list(combinations("ACGU", 2))
+    ###################################
 
-    for i in positions:
-        axes = subplots[i, i]
-        axes.text(
-            0.5,
-            0.5 - 0.1 * (i != 0),
-            f"Position {positions_labels[i]}",
-            ha="center",
-            va="center",
-            fontsize=8.5,
-        )
-        axes.axis("off")
-
-        if i > 0:
-            axes.text(
-                0.5,
-                0.875,
-                "Squared epistatic\n coefficient $\\epsilon_{UC}(\\hat f)^2$",
-                ha="center",
-                va="top",
-                fontsize=7,
-            )
-            for x, xtick in zip([0, 0.25, 0.5, 0.75, 1], [0, 5, 10, 15, 20]):
-                axes.text(
-                    x,
-                    1.0,
-                    f"{xtick}",
-                    ha="center",
-                    va="top",
-                    fontsize=6,
-                )
-
-    for i, j in combinations(positions, 2):
-        print("    Between positions", i, j)
-        labels = []
-        for (a_i_1, a_i_2), (a_j_1, a_j_2) in product(mutations, repeat=2):
-            label = f"{a_i_1}{positions_labels[i]}{a_i_2}_{a_j_1}{positions_labels[j]}{a_j_2}"
-            labels.append(label)
-
-        axes = subplots[i, j]
-        bins = np.linspace(0, 20, 50)
-        values = epistatic_coeffs[labels].values.flatten() ** 2
-        axes.hist(
-            values,
-            bins=bins,
-            color="grey",
-            alpha=1,
-        )
-        axes.axvline(
-            x=np.mean(values),
-            color="red",
-            linestyle="--",
-            linewidth=0.5,
-        )
-        label = f"U={{{positions_labels[i]}, {positions_labels[j]}}}\n"
-        label += r"$\overline{\epsilon^2_U}(\hat f)$" + f" = {np.mean(values):.2f}"
-        axes.text(
-            0.95,
-            0.95,
-            label,
-            transform=axes.transAxes,
-            ha="right",
-            va="top",
-            fontsize=6,
-        )
-        axes.set(
-            xlim=(0, 20), xticks=[0, 5, 10, 15, 20], yticks=[], xticklabels=[]
-        )
-
-        bins = np.linspace(-6, 6, 50)
-        axes = subplots[j, i]
-        values = epistatic_coeffs[labels].values
-        values -= values.mean(0, keepdims=True)
-        values = values.flatten()
-        axes.hist(
-            values,
-            bins=bins,
-            color="grey",
-            alpha=1,
-        )
-        axes.set(
-            xticks=[-5, 0, 5],
-            yticks=[],
-            xticklabels=[],
-            xlim=(-6, 6),
-            ylim=(0, 15e3),
-        )
-        label = f"U={{{positions_labels[i]}, {positions_labels[j]}}}\n"
-        label += (
-            r"$\overline{\operatorname{Var}}[\epsilon_U](\hat f)$"
-            + f" = {np.mean(values**2):.2f}"
-        )
-        axes.text(
-            0.95,
-            0.95,
-            label,
-            transform=axes.transAxes,
-            ha="right",
-            va="top",
-            fontsize=6,
-        )
-
-    for axes in subplots[-1, :-1]:
-        axes.set(
-            xticklabels=[-5, 0, 5],
-            xlabel="Mean centered\n epistatic coefficient\n $\\epsilon_{UC}(\hat f)-\\overline{\\epsilon_{UC}}(\hat f)$",
-        )
-
-    for axes in subplots[1:, 0]:
-        axes.set(ylabel="Density")
-
-    print("  Rendering figure...    ")
-    fig.subplots_adjust(
-        left=0.025, right=0.975, bottom=0.08, top=0.985, wspace=0.1, hspace=0.1
+    axes = subplots[0]
+    compare_corr_D(ssvc_corrs, axes)
+    axes.set(
+        ylabel=r"Observed correlation",
+        xlabel=r"ssVC inferred prior correlation",
+        aspect="equal",
     )
-    fname = "figureS4"
-    fig.savefig(f"figures/{fname}.png", dpi=300)
-    fig.savefig(f"figures/{fname}.svg", dpi=300)
 
+    axes = subplots[1]
+    compare_lambda_U(lambda_u_ler, lambda_u_ssvc, axes)
+    axes.set(
+        yscale="log",
+        xscale="log",
+        xlabel=r"LER inferred prior $\frac{\lambda_U}{k(\emptyset)\alpha^{\ell}}$",
+        ylabel=r"ssVC inferred prior $\frac{\lambda_U}{k(\emptyset)\alpha^{\ell}}$",
+        aspect="equal",
+        xticks=np.geomspace(1e-6, 1e0, num=7),
+        yticks=np.geomspace(1e-6, 1e0, num=7),
+    )
+    axes.xaxis.set_minor_locator(
+        LogLocator(base=10, subs=np.arange(0, 10), numticks=100)
+    )
+
+    print("  Saving figure...")
+    fig.tight_layout()
+    add_panel_labels(subplots, ["A", "B"], x_offset=-0.22)
+    fig.savefig(f"{output_stem}.png", dpi=300)
+    fig.savefig(f"{output_stem}.svg", dpi=300)
     print("Done.")

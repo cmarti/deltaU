@@ -19,7 +19,7 @@ if __name__ == "__main__":
     )
 
     mutations = list(combinations("ACGU", 2))
-    fignames = ["figureS6", "figureS7"]
+    fignames = ["figureS7", "figureS8"]
 
     for U, figname in zip([(0, 7), (3, 4)], fignames):
         print("  Plotting epistatic coefficients for positions", U)

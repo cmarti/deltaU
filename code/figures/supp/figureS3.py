@@ -1,132 +1,66 @@
 from code.plot_utils import (
     FIG_WIDTH,
+    POSITION_LABELS,
     add_panel_labels,
     apply_plot_style,
+    get_rmsec,
+    plot_cv_r2_curves,
+    plot_pred_vs_obs_corr,
 )
 
 import matplotlib.pyplot as plt
-import numpy as np
 import pandas as pd
-from matplotlib.ticker import LogLocator
-from scipy.stats import pearsonr
-
-
-def compare_lambda_U(x, y, axes, log_r2=True):
-    v = np.append(x["lambdas_norm"], y["lambdas_norm"])
-    lims = v.min() * 0.2, v.max() * 5
-    axes.scatter(
-        x["lambdas_norm"],
-        y["lambdas_norm"],
-        s=7.5,
-        alpha=0.5,
-        lw=0,
-        color="black",
-    )
-    if log_r2:
-        r2 = (
-            pearsonr(np.log10(x["lambdas_norm"]), np.log10(y["lambdas_norm"]))[
-                0
-            ]
-            ** 2
-        )
-    else:
-        r2 = pearsonr(x["lambdas_norm"], y["lambdas_norm"])[0] ** 2
-    axes.text(
-        0.05,
-        0.95,
-        r"$R^2$" + f"={r2:.2f}",
-        transform=axes.transAxes,
-        ha="left",
-        va="top",
-        fontsize=8,
-    )
-    axes.axline(
-        (0, 0), slope=1, color="grey", linestyle="--", lw=0.5, alpha=0.5
-    )
-    axes.set(xlim=lims, ylim=lims)
-
-
-def compare_corr_D(x, axes):
-    axes.scatter(
-        x["pred_cor"], x["emp_cor"], s=7.5, alpha=0.5, lw=0, color="black"
-    )
-    r2 = pearsonr(x["pred_cor"], x["emp_cor"])[0] ** 2
-    axes.text(
-        0.05,
-        0.95,
-        r"$R^2$" + f"={r2:.2f}",
-        transform=axes.transAxes,
-        ha="left",
-        va="top",
-        fontsize=8,
-    )
-    axes.axline(
-        (0, 0), slope=1, color="grey", linestyle="--", lw=0.5, alpha=0.5
-    )
-    axes.axvline(0, color="grey", linestyle="--", lw=0.5, alpha=0.5)
-    axes.axhline(0, color="grey", linestyle="--", lw=0.5, alpha=0.5)
-    axes.set(xlim=(-0.2, 1), ylim=(-0.2, 1))
-
+from gpmap.plot.mpl import plot_correlation_U_sites, plot_interaction_matrix
 
 if __name__ == "__main__":
-    dataset = "intron.30C"
-    ler_lambda_u_path = f"results/{dataset}.ler.lambda_U.csv"
-    ssvc_lambda_u_path = f"results/{dataset}.ssVC.lambda_U.csv"
-    ssvc_corrs_path = f"results/{dataset}.ssVC.corrs.csv"
-    output_stem = "figures/figureS3"
+    dataset_names = ["gb1", "fyn-sh3"]
     apply_plot_style()
-
-    print("Loading data...")
-
-    lambda_u_ler = pd.read_csv(
-        ler_lambda_u_path,
-        index_col=0,
-        dtype={"U": str},
-    )
-    lambda_u_ssvc = pd.read_csv(
-        ssvc_lambda_u_path,
-        index_col=0,
-        dtype={"U": str},
-    )
-    ssvc_corrs = pd.read_csv(ssvc_corrs_path, dtype={"D": str})
-
-    #########################################################################
 
     print("Making figure...")
     fig, subplots = plt.subplots(
-        1,
-        2,
-        figsize=(0.65 * FIG_WIDTH, 0.35 * FIG_WIDTH),
+        2, 4, figsize=(1.2 *FIG_WIDTH, 0.475 * FIG_WIDTH)
     )
 
-    ###################################
+    for dataset_name, ax_row in zip(dataset_names, subplots):
+        print(f"Loading data for {dataset_name}...")
+        ec = pd.read_csv(f"results/{dataset_name}.ler.prior_ec.csv")
+        rmsec = get_rmsec(ec)
+        
+        inferred_corr = pd.read_csv(
+            f"results/{dataset_name}.ler.corrs.csv", dtype={"D": str}
+        ).set_index("D")
+        r2 = pd.read_csv(f"results/{dataset_name}.r2_curves.csv")
 
-    axes = subplots[0]
-    compare_corr_D(ssvc_corrs, axes)
-    axes.set(
-        ylabel=r"Observed correlation",
-        xlabel=r"ssVC inferred prior correlation",
-        aspect="equal",
-    )
+        ###########################################################
 
-    axes = subplots[1]
-    compare_lambda_U(lambda_u_ler, lambda_u_ssvc, axes)
-    axes.set(
-        yscale="log",
-        xscale="log",
-        xlabel=r"LER inferred prior $\frac{\lambda_U}{k(\emptyset)\alpha^{\ell}}$",
-        ylabel=r"ssVC inferred prior $\frac{\lambda_U}{k(\emptyset)\alpha^{\ell}}$",
-        aspect="equal",
-        xticks=np.geomspace(1e-6, 1e0, num=7),
-        yticks=np.geomspace(1e-6, 1e0, num=7),
-    )
-    axes.xaxis.set_minor_locator(
-        LogLocator(base=10, subs=np.arange(0, 10), numticks=100)
-    )
+        print("  Plotting empirical correlation landscape...")
+        axes = ax_row[0]
+        plot_correlation_U_sites(inferred_corr, axes, y="emp_cor")
+        axes.set(ylabel="Observed correlation", xlabel='Hamming distance')
+        
+        print("  Plotting prior vs inferred correlation landscape...")
+        axes = ax_row[1]
+        plot_pred_vs_obs_corr(inferred_corr, axes)
+
+        print("  Plotting prior a matrix...")
+        axes = ax_row[2]
+        plot_interaction_matrix(
+            rmsec,
+            axes,
+            vmax=None,
+            position_labels=POSITION_LABELS[dataset_name],
+            cbar_label=r'Inferred prior $\sqrt{\mathbb{E}_f[\overline{\epsilon_{ij}^2}(f)]}$'
+        )
+        print("  Plotting R2 vs training set size for model comparison...")
+        axes = ax_row[3]
+        plot_cv_r2_curves(r2, axes)
+        axes.set(ylim=(0.3, 1.))
 
     print("  Saving figure...")
     fig.tight_layout()
-    add_panel_labels(subplots, ["A", "B"], x_offset=-0.22)
-    fig.savefig(f"{output_stem}.png", dpi=300)
-    fig.savefig(f"{output_stem}.svg", dpi=300)
+    fig.subplots_adjust(left=0.075, right=0.985, bottom=0.1, top=0.95)
+    add_panel_labels(subplots, ["A", "B", "C", "D", "E", "F", "G", "H"],
+                     x_offset=-0.22)
+    fig.savefig("figures/figureS3.png", dpi=300)
+    fig.savefig("figures/figureS3.svg", dpi=300)
     print("Done.")
