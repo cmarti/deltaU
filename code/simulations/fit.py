@@ -27,12 +27,13 @@ if __name__ == "__main__":
 
         print("Fitting Local Epistasis Regression model...")
         print("  Learning interaction strenghts...")
+        print(y_var.min())
         model = LocalEpistasisRegression(
             seq_length=8,
             alphabet_type="dna",
             P=2,
-            cg_rtol=1e-2,
-            cg_atol=1e-5,
+            cg_rtol=1e-1,
+            cg_atol=1e-2,
         )
         model.fit(X, y, y_var=y_var)
 
@@ -87,9 +88,7 @@ if __name__ == "__main__":
 
         #################################################################
 
-        print(
-            "Fitting sites-structured Variance Component Regression model..."
-        )
+        print("Fitting sites-structured Variance Component Regression model...")
         print("  Learning interaction strenghts...")
         model = SitesVCregression(seq_length=8, alphabet_type="dna")
         model.fit(X, y, y_var=y_var)

@@ -85,9 +85,10 @@ if __name__ == "__main__":
     apply_plot_style()
 
     print("Loading data...")
-    prior_a_matrix = pd.read_csv("results/simulations.ler.prior_a.csv", index_col=0)
-    prior_rmsec = pd.read_csv("results/simulations.ler.prior_rmsec.csv", index_col=0)
-    
+    prior_rmsec = pd.read_csv(
+        "results/simulations.ler.prior_rmsec.csv", index_col=0
+    )
+
     prior_corr = pd.read_csv(
         "results/simulations.ler.prior_correlations.csv", dtype={"D": str}
     ).set_index("D")
@@ -95,10 +96,14 @@ if __name__ == "__main__":
     inferred_corr = pd.read_csv(
         "results/simulations.ler.corrs.ler.csv", dtype={"D": str}
     ).set_index("D")
-    inferred_prior_rmsec = pd.read_csv("results/simulations.ler.inferred_prior_rmsec.csv", index_col=0)
+    inferred_prior_rmsec = pd.read_csv(
+        "results/simulations.ler.inferred_prior_rmsec.csv", index_col=0
+    )
 
-    test = pd.read_csv("results/simulations.ler.pred.ler.csv", index_col=0).dropna()
-    
+    test = pd.read_csv(
+        "results/simulations.ler.pred.ler.csv", index_col=0
+    ).dropna()
+
     ler_r2 = pd.read_csv("results/simulations.ler.r2.csv", index_col=0)
     ssVC_r2 = pd.read_csv("results/simulations.ssVC.r2.csv", index_col=0)
 
@@ -128,7 +133,7 @@ if __name__ == "__main__":
     print("  Plotting prior vs inferred correlation landscape...")
     axes = subplots[0, 3]
     plot_prior_vs_inferred_corr(prior_corr, inferred_corr, axes)
-    axes.set(ylabel="LER-form correlation", xlabel="Inferrede prior correlation")
+    axes.set(ylabel="LER-form correlation", xlabel="Inferred prior correlation")
 
     axes = subplots[1, 0]
     plot_interaction_matrix(

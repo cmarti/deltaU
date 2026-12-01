@@ -1,5 +1,4 @@
 from code.plot_utils import (
-    DATASETS,
     FIG_WIDTH,
     add_panel_labels,
     apply_plot_style,
@@ -79,18 +78,6 @@ if __name__ == "__main__":
 
     print("Loading data...")
 
-    #########################################################################
-    n_datasets = len(DATASETS)
-
-    print("Making figure...")
-    fig, subplots = plt.subplots(
-        1,
-        2,
-        figsize=(0.65 * FIG_WIDTH, 0.35 * FIG_WIDTH),
-    )
-
-    ###################################
-
     lambda_u_ler = pd.read_csv(
         ler_lambda_u_path,
         index_col=0,
@@ -103,11 +90,22 @@ if __name__ == "__main__":
     )
     ssvc_corrs = pd.read_csv(ssvc_corrs_path, dtype={"D": str})
 
+    #########################################################################
+
+    print("Making figure...")
+    fig, subplots = plt.subplots(
+        1,
+        2,
+        figsize=(0.65 * FIG_WIDTH, 0.35 * FIG_WIDTH),
+    )
+
+    ###################################
+
     axes = subplots[0]
     compare_corr_D(ssvc_corrs, axes)
     axes.set(
-        xlabel=r"Observed correlation",
-        ylabel=r"ssVC prior correlation",
+        ylabel=r"Observed correlation",
+        xlabel=r"ssVC inferred prior correlation",
         aspect="equal",
     )
 
@@ -116,8 +114,8 @@ if __name__ == "__main__":
     axes.set(
         yscale="log",
         xscale="log",
-        xlabel=r"LER prior $\frac{\lambda_U}{k(\emptyset)\alpha^{\ell}}$",
-        ylabel=r"ssVC prior $\frac{\lambda_U}{k(\emptyset)\alpha^{\ell}}$",
+        xlabel=r"LER inferred prior $\frac{\lambda_U}{k(\emptyset)\alpha^{\ell}}$",
+        ylabel=r"ssVC inferred prior $\frac{\lambda_U}{k(\emptyset)\alpha^{\ell}}$",
         aspect="equal",
         xticks=np.geomspace(1e-6, 1e0, num=7),
         yticks=np.geomspace(1e-6, 1e0, num=7),
@@ -129,7 +127,6 @@ if __name__ == "__main__":
     print("  Saving figure...")
     fig.tight_layout()
     add_panel_labels(subplots, ["A", "B"], x_offset=-0.22)
-    # fig.subplots_adjust(hspace=0.4, wspace=0.3)
     fig.savefig(f"{output_stem}.png", dpi=300)
     fig.savefig(f"{output_stem}.svg", dpi=300)
     print("Done.")
