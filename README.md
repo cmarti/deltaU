@@ -1,8 +1,8 @@
 # Inference of fitness landscapes with heterogenous patterns of epistasis across sites
 
-This repository contains the code to reproduce the figures and analyses for in our manuscript on Local Epistasis Regression (LER), which is implemented in [gpmap-tools](https://gpmap-tools.readthedocs.io/en/stable/).
+This repository contains the code to reproduce the figures and analyses for in our manuscript on local epistasis regression (LER) and site-structured variance component regression (ssVC), which are implemented in [gpmap-tools](https://gpmap-tools.readthedocs.io/en/stable/).
 
-- C. Marti-Gomez, D.M. McCandlish. *Inference of fitness landscapes with heterogenous patterns of epistasis across sites* (2025). In preparation.
+- C. Marti-Gomez, D.M. McCandlish. *Inference of fitness landscapes with heterogenous patterns of epistasis across sites* (2025). [bioRxiv](https://www.biorxiv.org/content/10.64898/2026.06.25.734428v1.full)
 
 ## Requirements
 
