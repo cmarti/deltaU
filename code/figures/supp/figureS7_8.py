@@ -17,7 +17,7 @@ if __name__ == "__main__":
     )
 
     mutations = list(combinations("ACGU", 2))
-    figures = {"figureS7": (2, 21), "figureS8": (5, 18)}
+    figures = {"figureS7": (5, 18), "figureS8": (2, 21)}
     xmin, xmax = -8.5, 8.5
     bins = np.linspace(xmin, xmax, 40)
 
@@ -35,62 +35,50 @@ if __name__ == "__main__":
             mutation_i = f"{a}{site_i}{b}"
             mutation_j = f"{c}{site_j}{d}"
 
-            if i == j:
-                axes.text(
-                    0.5,
-                    0.5,
-                    f"Mutation {a}>{b}",
-                    ha="center",
-                    va="center",
-                    fontsize=7,
-                )
-                axes.axis("off")
+            values = epistatic_coeffs[f"{mutation_i}_{mutation_j}"].to_numpy()
+            axes.hist(
+                values,
+                bins=bins,
+                color="grey",
+                alpha=1,
+            )
+            axes.axvline(
+                x=0, color="grey", linestyle="--", lw=0.5, alpha=0.5
+            )
 
-            else:
-                values = epistatic_coeffs[f"{mutation_i}_{mutation_j}"].to_numpy()
-                axes.hist(
-                    values,
-                    bins=bins,
-                    color="grey",
-                    alpha=1,
-                )
-                axes.axvline(
-                    x=0, color="grey", linestyle="--", lw=0.5, alpha=0.5
-                )
+            label = f"{mutation_i}-{mutation_j}\n"
+            label += (
+                r"$\overline{\epsilon_{UG}}(\hat f)$"
+                + f" = {np.mean(values):.2f}\n"
+            )
+            label += (
+                r"$\operatorname{Var}[\epsilon_{UG}](\hat f)$"
+                + f" = {np.var(values):.2f}"
+            )
+            axes.text(
+                0.95,
+                0.95,
+                label,
+                transform=axes.transAxes,
+                ha="right",
+                va="top",
+                fontsize=6,
+            )
+            axes.set(
+                xlim=(xmin, xmax),
+                ylim=(0, 1000),
+                yticks=[],
+                xticklabels=[],
+            )
 
-                label = f"{mutation_i}-{mutation_j}\n"
-                label += (
-                    r"$\overline{\epsilon_{UC}}(\hat f)$"
-                    + f" = {np.mean(values):.2f}\n"
-                )
-                label += (
-                    r"$\operatorname{Var}[\epsilon_{UC}](\hat f)$"
-                    + f" = {np.var(values):.2f}"
-                )
-                axes.text(
-                    0.95,
-                    0.95,
-                    label,
-                    transform=axes.transAxes,
-                    ha="right",
-                    va="top",
-                    fontsize=6,
-                )
-                axes.set(
-                    xlim=(xmin, xmax),
-                    ylim=(0, 1000),
-                    yticks=[],
-                    xticklabels=[],
-                )
-
-        for axes in subplots[-1, :-1]:
+        for axes in subplots[-1, :]:
             axes.set(
                 xticks=[-5, 0, 5],
                 xticklabels=[-5, 0, 5],
-                xlabel="Epistatic coefficient\n $\\epsilon_{UC}(\\hat f)$",
+                xlabel="Epistatic coefficient\n $\\epsilon_{UG}(\\hat f)$",
             )
 
-        for axes in subplots[1:, 0]:
+        for axes in subplots[:, 0]:
             axes.set(ylabel="Density")
 
         fig.supylabel(

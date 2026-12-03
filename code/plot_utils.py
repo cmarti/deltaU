@@ -488,8 +488,8 @@ def arrange_axis(
         The function modifies ``axes`` in place.
     """
     axes.set(aspect="equal", xlabel="", ylabel="")
-    axes.spines["left"].set(position=("data", 0), zorder=0, alpha=0.5)
-    axes.spines["bottom"].set(position=("data", 0), zorder=0, alpha=0.5)
+    axes.spines["left"].set(position=("data", 0), zorder=0)
+    axes.spines["bottom"].set(position=("data", 0), zorder=0)
     axes.set(xticks=ticks, yticks=ticks, ylim=lims, xlim=lims)
     axes.plot(
         (1),

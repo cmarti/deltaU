@@ -5,6 +5,13 @@ import pandas as pd
 from gpmap.inference import LocalEpistasisRegression, SitesVCregression
 
 if __name__ == "__main__":
+    kwargs = {
+        "seq_length": 8,
+        "alphabet_type": "dna",
+        "cg_rtol": 1e-3,
+        "cg_atol": 1e-2,
+    }
+
     for model_name in ["ssVC", "ler"]:
         print(f"Loading data simulated under {model_name}...")
         data = pd.read_csv(
@@ -27,14 +34,7 @@ if __name__ == "__main__":
 
         print("Fitting Local Epistasis Regression model...")
         print("  Learning interaction strenghts...")
-        print(y_var.min())
-        model = LocalEpistasisRegression(
-            seq_length=8,
-            alphabet_type="dna",
-            P=2,
-            cg_rtol=1e-1,
-            cg_atol=1e-2,
-        )
+        model = LocalEpistasisRegression(P=2, **kwargs)
         model.fit(X, y, y_var=y_var)
 
         print("  Saving correlations under the inferred prior...")
@@ -77,9 +77,7 @@ if __name__ == "__main__":
             f"results/simulations.{model_name}.inferred_prior_rmsec.csv"
         )
 
-        print(
-            "  Making predictions for the test set under the inferred prior..."
-        )
+        print("  Making predictions under the inferred prior...")
         np.random.seed(0)
         X_test = np.random.choice(X_test, size=200, replace=False)
         pred = model.predict(X_test, calc_variance=True)
@@ -88,9 +86,11 @@ if __name__ == "__main__":
 
         #################################################################
 
-        print("Fitting sites-structured Variance Component Regression model...")
+        print(
+            "Fitting sites-structured Variance Component Regression model..."
+        )
         print("  Learning interaction strenghts...")
-        model = SitesVCregression(seq_length=8, alphabet_type="dna")
+        model = SitesVCregression(**kwargs)
         model.fit(X, y, y_var=y_var)
 
         print("  Saving inferred lambda_U values...")
@@ -105,5 +105,12 @@ if __name__ == "__main__":
         corrs_df.to_csv(
             f"results/simulations.{model_name}.corrs.ssVC.csv", index=False
         )
+
+        print("  Making predictions under the inferred prior...")
+        np.random.seed(0)
+        X_test = np.random.choice(X_test, size=200, replace=False)
+        pred = model.predict(X_test, calc_variance=True)
+        test = test.join(pred, rsuffix="pred")
+        test.to_csv(f"results/simulations.{model_name}.pred.ssVC.csv")
 
     print("Done.")

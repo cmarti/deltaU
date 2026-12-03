@@ -28,6 +28,7 @@ if __name__ == "__main__":
         for mf in mean_functions
     }
     maps[0][y] = -maps[0][y]
+    maps[0.4][y] = -maps[0.4][y]
 
     print("  Plotting edges...")
     edge_plots = []

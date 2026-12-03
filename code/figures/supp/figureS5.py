@@ -37,7 +37,7 @@ if __name__ == "__main__":
             axes.text(
                 0.5,
                 0.875,
-                "Squared epistatic\n coefficient $\\epsilon_{UC}(\\hat f)^2$",
+                "Squared epistatic\n coefficient $\\epsilon_{UG}(\\hat f)^2$",
                 ha="center",
                 va="top",
                 fontsize=7,
@@ -125,7 +125,7 @@ if __name__ == "__main__":
     for axes in subplots[-1, :-1]:
         axes.set(
             xticklabels=[-5, 0, 5],
-            xlabel="Mean centered\n epistatic coefficient\n $\\epsilon_{UC}(\\hat f)-\\overline{\\epsilon_{UC}}(\\hat f)$",
+            xlabel="Mean centered\n epistatic coefficient\n $\\epsilon_{UG}(\\hat f)-\\overline{\\epsilon_{UG}}(\\hat f)$",
         )
 
     for axes in subplots[1:, 0]:

@@ -1,6 +1,7 @@
 from code.plot_utils import (
     FIG_WIDTH,
     LER_RF_COR,
+    OBS_COR,
     POSITION_LABELS,
     add_panel_labels,
     apply_plot_style,
@@ -75,7 +76,7 @@ if __name__ == "__main__":
 
     print("  Plotting correlation landscape...")
     axes = subplots[0, 1]
-    plot_obs_correlation_D(ler_corrs, axes, y="pred_cor", ylabel=LER_RF_COR)
+    plot_obs_correlation_D(ler_corrs, axes, y="emp_cor", ylabel=OBS_COR)
 
     print("  Plotting predicted vs observed correlations...")
     axes = subplots[0, 2]
@@ -98,7 +99,7 @@ if __name__ == "__main__":
 
     print("  Plotting RMS epistatic coefficients")
     axes = subplots[1, 2]
-    plot_rmsec(rmsec, axes, dtype='landscape', dataset_name=dataset_name, vmax=3.)
+    plot_rmsec(rmsec, axes, dtype='landscape', dataset_name=dataset_name, vmax=4.)
 
     print(
         "  Plotting variance explained by interactions of order k=2 and k>2 for pairs of sites"

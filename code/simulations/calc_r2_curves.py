@@ -60,7 +60,6 @@ if __name__ == "__main__":
                 test = data.loc[test_idx, :]
 
                 X_train = train.index.values
-                f_train = train.f.values
                 y_train = train.y.values
                 y_var_train = train.y_var.values
                 X_test, f_test = test.index.values, test.f.values
@@ -69,11 +68,12 @@ if __name__ == "__main__":
                     
                     print(f"    Fitting {label} model...")
                     if label == true_model_label:
-                        model.set_data(X=X_train, y=f_train, y_var=y_var_train)
+                        model.set_data(X=X_train, y=y_train, y_var=y_var_train)
                     else:
                         model.fit(X=X_train, y=y_train, y_var=y_var_train)
                     
                     print("      Predicting landsacape...")
+                    
                     pred = model.predict()
 
                     record = evaluate_predictions(

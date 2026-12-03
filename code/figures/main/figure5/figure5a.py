@@ -21,7 +21,7 @@ if __name__ == "__main__":
     apply_plot_style()
     dataset_name = "intron.30C"
     position_labels = POSITION_LABELS[dataset_name]
-    mf = 1.8
+    mf = 1.6
     x, y, z = "1", "2", "3"
     print(f"Plotting visualization for {dataset_name} dataset")
 

@@ -66,7 +66,7 @@ if __name__ == "__main__":
     )
 
     print("  Loading data...")
-    data = pd.read_csv(f"data/processed/{dataset_label}.csv", index_col=0)
+    data = pd.read_csv(f"data/processed/{dataset_label}.train.csv", index_col=0)
     data.index = [x.replace("T", "U") for x in data.index]
 
     contrast_matrix = get_contrast_matrix()
@@ -79,7 +79,8 @@ if __name__ == "__main__":
 
     print("  Making contrasts...")
     model = SitesVCregression(
-        seq_length=8, alphabet_type="dna", lambdas=lambda_U
+        seq_length=8, alphabet_type="dna", lambdas=lambda_U,
+        cg_atol=1e-6, cg_rtol=1e-6
     )
     model.set_data(X, y, y_var=y_var)
     contrasts = model.make_contrasts(contrast_matrix)
