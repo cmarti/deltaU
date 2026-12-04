@@ -63,7 +63,7 @@ rule plot_figure5a:
         script="code/figures/main/figure5/figure5a.py",
         common=PLOT_INPUTS,
         data=[
-            "results/intron.30C.ssVC.map.mf_1.8.nodes.pq",
+            "results/intron.30C.ssVC.map.mf_1.6.nodes.pq",
             "results/intron.30C.edges.npz",
         ],
     output:
@@ -92,7 +92,6 @@ rule plot_figure5defg:
         data=[
             "results/intron.30C.ssVC.map.mf_1.6.nodes.pq",
             "results/intron.30C.edges.npz",
-            "results/intron.30C.ssVC.epistatic_coeffs.csv",
         ],
     output:
         expand("figures/figure5defg.{ext}", ext=["png", "svg"]),
@@ -382,7 +381,7 @@ if RECOMPUTE:
             expand("results/simulations.{model}.{table}.{fit}.csv",
                    model=SIMULATION_MODELS, table=["corrs", "inferred_lambda_U"], fit=SIMULATION_MODELS),
             expand("results/simulations.{model}.{table}.csv",
-                   model=SIMULATION_MODELS, table=["inferred_interaction_strength", "inferred_prior_rmsec", "pred.ler"]),
+                   model=SIMULATION_MODELS, table=["inferred_interaction_strength", "inferred_prior_rmsec", "pred.ler", "pred.ssVC"]),
         shell:
             "python {input.script:q}"
 
@@ -511,7 +510,7 @@ if RECOMPUTE:
 
     rule intron_contrasts:
         input:
-            "data/processed/intron.30C.csv",
+            "data/processed/intron.30C.train.csv",
             "results/intron.30C.ssVC.lambda_U.npy",
             script="code/intron/calc_contrasts.py",
         output:
